@@ -24,9 +24,15 @@ namespace FarmIdle
         [SerializeField, Tooltip("Orbit: cuánto sube y baja mientras da vueltas.")] private float bob;
         [SerializeField, Tooltip("Desfase en radianes, para que no se muevan todas parejas.")] private float phase;
 
+        // Cada cuánto se mira si la pieza se ve (no hace falta cada cuadro).
+        private const float VisibilityCheckSeconds = 0.25f;
+
         private Vector3 _basePosition;
         private Quaternion _baseRotation;
         private Vector3 _baseScale;
+        private Renderer[] _renderers;
+        private float _nextVisibilityCheck;
+        private bool _visible = true;
 
         public DecorationMotionKind Kind => kind;
 
@@ -46,10 +52,43 @@ namespace FarmIdle
             _basePosition = transform.localPosition;
             _baseRotation = transform.localRotation;
             _baseScale = transform.localScale;
+            _renderers = GetComponentsInChildren<Renderer>(true);   // una sola vez: nada de buscar por cuadro
+        }
+
+        private void OnEnable()
+        {
+            _visible = true;
+            _nextVisibilityCheck = 0f;   // al encenderse vuelve a mirar enseguida
+        }
+
+        // Fuera de la vista no se anima: la pose sale de Time.time (sin estado), así que al volver a verse queda donde toca.
+        // Sin renderers (una pieza suelta, como en las pruebas) anima siempre.
+        private bool IsVisible()
+        {
+            if (_renderers == null || _renderers.Length == 0) return true;
+
+            float now = Time.unscaledTime;
+            if (now >= _nextVisibilityCheck)
+            {
+                _nextVisibilityCheck = now + VisibilityCheckSeconds;
+                _visible = false;
+                for (int i = 0; i < _renderers.Length; i++)
+                {
+                    if (_renderers[i] != null && _renderers[i].isVisible)
+                    {
+                        _visible = true;
+                        break;
+                    }
+                }
+            }
+
+            return _visible;
         }
 
         private void Update()
         {
+            if (!IsVisible()) return;
+
             float t = Time.time;
             float angle = (t * speed) * (2f * Mathf.PI) + phase;
             Transform tr = transform;

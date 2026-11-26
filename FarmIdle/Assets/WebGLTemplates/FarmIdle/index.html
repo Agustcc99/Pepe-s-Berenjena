@@ -72,26 +72,51 @@
       }
 
       // Calor en celulares (iPhone con DPR 3 renderizaba ~1170x2532 px a 60 FPS): se limita la resolucion del canvas y la tasa de cuadros.
-      // Por defecto: en pantallas tactiles DPR <= 2 y 30 FPS; en PC DPR <= 2 y 60 FPS. Para probar sin recompilar: ?dpr=1.5&fps=45 en la URL.
+      // Por defecto: DPR <= 2 y 60 FPS; solo en iPhone/iPad 30 FPS (ahi fue el calor). En Android el juego se cuida solo: si no sostiene
+      // la fluidez baja la resolucion y despues pasa a 30 (AdaptiveQuality). Para probar sin recompilar: ?dpr=1.5&fps=45 en la URL.
       var params = new URLSearchParams(window.location.search);
-      var isTouch = (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) || /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+      var isIos = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
       var dprParam = parseFloat(params.get("dpr"));
       var fpsParam = parseFloat(params.get("fps"));
       var renderDpr = Math.max(0.5, Math.min(window.devicePixelRatio || 1, dprParam > 0 ? dprParam : 2));
-      var fpsCap = fpsParam > 0 ? fpsParam : (isTouch ? 30 : 60);
+      var fpsCap = fpsParam > 0 ? fpsParam : (isIos ? 30 : 60);
+      // El juego lee el tope (FI_FpsCap) para no tomar este ritmo a proposito por un celular lento.
+      window.fiFpsCap = fpsCap < 58 ? Math.round(fpsCap) : 0;
 
       // Tope de FPS: Unity (emscripten) pide cada cuadro con requestAnimationFrame; se saltean los cuadros que sobran
       // (sin timers: se mantiene la sincronia con la pantalla). Con 60 o mas no se toca nada.
+      // cancelAnimationFrame tiene que cancelar de verdad el pedido en espera (Unity cancela cuadros al arrancar): sin eso el bucle
+      // quedaba duplicado y el juego se colgaba en verde en celulares (reproducido en Chrome emulando Android, 2026-11-25).
       if (fpsCap < 58) {
         var nativeRaf = window.requestAnimationFrame.bind(window);
+        var nativeCaf = window.cancelAnimationFrame.bind(window);
         var minGap = 1000 / fpsCap - 4;
         var lastFrame = 0;
+        var activeFrame = -1;
+        var nextId = 1;
+        var waiting = {};
+        // Un cuadro habilitado deja correr a TODOS los pedidos de ese cuadro (todos reciben el mismo timestamp). Con un reloj que
+        // solo dejaba pasar al primero, un segundo bucle de Unity se moria de hambre y el arranque no terminaba.
+        function frameAllowed(time) {
+          if (time === activeFrame) return true;
+          if (time - lastFrame < minGap) return false;
+          activeFrame = time;
+          lastFrame = time;
+          return true;
+        }
         window.requestAnimationFrame = function(callback) {
-          return nativeRaf(function tick(time) {
-            if (time - lastFrame < minGap) { nativeRaf(tick); return; }
-            lastFrame = time;
+          var id = nextId++;
+          var step = function(time) {
+            if (!frameAllowed(time)) { waiting[id] = nativeRaf(step); return; }
+            delete waiting[id];
             callback(time);
-          });
+          };
+          waiting[id] = nativeRaf(step);
+          return id;
+        };
+        window.cancelAnimationFrame = function(id) {
+          if (waiting[id] !== undefined) { nativeCaf(waiting[id]); delete waiting[id]; }
+          else nativeCaf(id);
         };
       }
 
@@ -124,6 +149,23 @@
           ? Promise.race([portal.whenReady(), new Promise(function(resolve) { setTimeout(resolve, 3000); })])
           : Promise.resolve();
 
+        // Las WebViews de las apps de los portales suelen tragarse alert(): los errores de arranque se muestran en pantalla. Si Unity
+        // no termina de iniciar en 30 s se muestra qué soporta el navegador (para entender un cuelgue sin consola).
+        var started = false;
+        function showFail(text) {
+          unityShowBanner(String(text).replace(/[<>&]/g, " "), "error");
+        }
+        window.addEventListener("error", function(e) { showFail("Error: " + (e && e.message)); });
+        window.addEventListener("unhandledrejection", function(e) { showFail("Error: " + (e && e.reason)); });
+        setTimeout(function() {
+          if (started) return;
+          var gl2 = false;
+          try { gl2 = !!document.createElement("canvas").getContext("webgl2"); } catch (err) { gl2 = false; }
+          var idb = false;
+          try { idb = !!window.indexedDB; } catch (err) { idb = false; }
+          showFail("No arranco en 30 s. WebGL2: " + gl2 + ", IndexedDB: " + idb + ", RAM: " + (navigator.deviceMemory || "?") + " GB, " + navigator.userAgent);
+        }, 30000);
+
         portalReady.then(function() {
           return createUnityInstance(canvas, config, function(progress) {
             if (progress < 1) {
@@ -133,8 +175,10 @@
               loading.style.display = "none";
             }
           });
+        }).then(function() {
+          started = true;
         }).catch(function(message) {
-          alert(message);
+          showFail(message);
         });
       };
       document.body.appendChild(script);

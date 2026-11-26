@@ -2,7 +2,7 @@
 
 > **ACTUALIZACIÓN (misma fecha, sesión siguiente): los puntos 1 a 6 de "Pendiente" están HECHOS.** Monkey 3/3 en verde; EditMode 323/323 y PlayMode 197/197 (con Android como plataforma activa); APK de desarrollo 35,8 MB; release Android APK 26,9 MB / AAB 26,7 MB con `verificado`; Web release Brotli 8,4 MB y Gzip 10,5 MB (variable `FARMIDLE_WEB_COMPRESSION=gzip`); espejo localStorage probado en Chrome sin interfaz; docs `RELEASE.md`, `PRUEBA_CELULAR.md`, `WebPortals/README.md` escritos. Único arreglo de código: `PerformanceBudgetTests` fijaba mal el piso porque con Android activo el Editor reserva ~100 KB/cuadro si hay tope de FPS; ahora mide sin tope. Solo queda lo del usuario (celular, IDs reales, keystore, declaraciones).
 
-Leer primero la memoria (`C:\Users\Agus Tacconi\.claude\projects\C--Users-Agus-Tacconi\memory\`) y `PROMPT_FASE_9.md`. Nada está commiteado.
+Leer primero la memoria (`C:\Users\Agus Tacconi\.claude\projects\C--Users-Agus-Tacconi\memory\`) y `docs/archivo/PROMPT_FASE_9.md`. Nada está commiteado.
 
 ## Hecho y verificado
 - **Medición base** (antes de tocar nada): Web release sin comprimir 48,5 MB (gzip -9 ≈ 15,4 MB; wasm 38,4 + data 12,1); APK release 37,8 MB (el de desarrollo era 58,0).

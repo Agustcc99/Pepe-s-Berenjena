@@ -68,6 +68,7 @@ namespace FarmIdle
             PlotView.RareHarvested += OnRareHarvested;
             PurchasePad.PurchaseCompleted += OnPurchased;
             DecorationSet.Placed += OnDecorationPlaced;
+            SellFeedback.ProductArrived += OnSaleArrived;
             _wired = true;
         }
 
@@ -79,6 +80,7 @@ namespace FarmIdle
             PlotView.RareHarvested -= OnRareHarvested;
             PurchasePad.PurchaseCompleted -= OnPurchased;
             DecorationSet.Placed -= OnDecorationPlaced;
+            SellFeedback.ProductArrived -= OnSaleArrived;
             _wired = false;
 
             for (int i = 0; i < _chips.Length; i++) Release(ref _chips[i]);
@@ -108,6 +110,15 @@ namespace FarmIdle
         }
 
         private const float DecorationBurstHeight = 1.2f;
+
+        // V-08: cada producto que llega al pad suelta unas chispas doradas junto a la moneda (pocas: se vende de a muchos seguidos).
+        private void OnSaleArrived(Vector3 position)
+        {
+            Spawn(purchaseChip, position + Vector3.up * SaleBurstHeight, SaleBurstPieces);
+        }
+
+        private const float SaleBurstHeight = 0.4f;
+        private const int SaleBurstPieces = 3;
 
         private void Spawn(GameObject prefab, Vector3 origin, int count)
         {

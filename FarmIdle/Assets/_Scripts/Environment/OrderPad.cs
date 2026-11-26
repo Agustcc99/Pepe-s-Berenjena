@@ -73,7 +73,7 @@ namespace FarmIdle
         {
             _text.Clear();
             bool big = Ready && _orders.IsBig(slot);
-            _text.Append("<size=60%>").Append(Loc.Get(big ? "pad.order_big" : "pad.order")).Append("</size>\n");
+            _text.Append("<size=70%>").Append(Loc.Get(big ? "pad.order_big" : "pad.order")).Append("</size>\n");
 
             if (!Ready)
             {
@@ -81,20 +81,20 @@ namespace FarmIdle
             }
             else if (!_orders.IsUnlocked)
             {
-                _text.Append("<size=50%><color=#DCDCC8>").Append(Loc.Format("pad.order_locked", _orders.MinZones)).Append("</color></size>");
+                _text.Append("<size=60%><color=#F0F0E0>").Append(Loc.Format("pad.order_locked", _orders.MinZones)).Append("</color></size>");
             }
             else if (!_orders.IsActive(slot))
             {
                 int wait = WaitShown();
-                _text.Append("<size=50%><color=#DCDCC8>").Append(Loc.Get("pad.order_wait")).Append(' ');
+                _text.Append("<size=60%><color=#F0F0E0>").Append(Loc.Get("pad.order_wait")).Append(' ');
                 _text.Append(wait / 60).Append(':').Append((wait % 60) / 10).Append((wait % 60) % 10).Append("</color></size>");
             }
             else
             {
                 CropData crop = _orders.CropOf(slot);
-                _text.Append("<size=50%>").Append(crop != null ? crop.DisplayName : "-").Append("</size>\n");
+                _text.Append("<size=60%>").Append(crop != null ? crop.DisplayName : "-").Append("</size>\n");
                 _text.Append(_orders.DeliveredOf(slot)).Append('/').Append(_orders.QuantityOf(slot));
-                _text.Append("\n<size=50%><color=#FFE066>+").Append(_orders.RewardCoins(slot)).Append("</color>");
+                _text.Append("\n<size=60%><color=#FFE066>+").Append(_orders.RewardCoins(slot)).Append("</color>");
                 if (_orders.RewardSeeds(slot) > 0) _text.Append("  <color=#FFE066>").Append(Loc.Get("pad.order_seed")).Append("</color>");
                 _text.Append("</size>");
             }

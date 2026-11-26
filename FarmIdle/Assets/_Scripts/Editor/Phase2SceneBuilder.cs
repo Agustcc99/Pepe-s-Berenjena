@@ -346,6 +346,7 @@ namespace FarmIdle.EditorTools
             Phase5SceneBuilder.BuildSellPad();    // la zona de venta, detrás del punto de aparición
             Phase5SceneBuilder.BuildHarvestFeedback();   // el "+1" que sube al cosechar (J-01)
             Phase5SceneBuilder.BuildBurstFeedback();     // el estallido al cosechar y comprar (J-02)
+            RingBuilder.BuildRingFeedback();      // la onda dorada del suelo al comprar (V-08)
             var progression = new GameObject("Progression");
             ZoneBuilder.Build(progression.transform);    // zonas bloqueadas con su portón
             PlazaBuilder.Build(progression.transform);   // la plaza de mejoras
@@ -366,6 +367,7 @@ namespace FarmIdle.EditorTools
             OrdersBuilder.BuildHud(hud);             // pedidos activos (F-18)
             HudBuilder.BuildHud(hud, canvas.transform);   // ícono de sonido con su tarjeta de ajustes y la flecha del borde de la guía
             Phase10SceneBuilder.BuildHud(hud, canvas.transform);  // botón "Misiones" y su tarjeta (F-05)
+            HudBuilder.BuildLeftColumn(hud);         // Misiones / Temporada / Semillas: los apagados no dejan hueco
             Phase11SceneBuilder.BuildHud(hud, canvas.transform);  // botón "Logros" y su tarjeta con scroll (F-06)
             Phase12SceneBuilder.BuildHud(hud, canvas.transform);  // botón "Premio diario" y su tarjeta de 7 días (F-07)
             BuildDebugPanel(hud, probePrefab);
@@ -381,7 +383,7 @@ namespace FarmIdle.EditorTools
             RectTransform root = pill.rectTransform;
 
             // Arriba a la derecha. El pivote va al centro para que el "latido" escale desde el medio.
-            EditorUi.Anchor(root, new Vector2(1f, 1f), new Vector2(0.5f, 0.5f), new Vector2(-230f, -85f), new Vector2(400f, 110f));
+            EditorUi.Anchor(root, new Vector2(1f, 1f), new Vector2(0.5f, 0.5f), new Vector2(-210f, -85f), new Vector2(360f, 110f));
 
             RectTransform icon = EditorUi.CreateImage("Icon", root, coinSprite, Color.white, false).rectTransform;
             EditorUi.Anchor(icon, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(14f, 0f), new Vector2(82f, 82f));
@@ -452,12 +454,16 @@ namespace FarmIdle.EditorTools
             title.fontSizeMin = 60f;
             title.fontSizeMax = 150f;
             EditorUi.Anchor(title.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 200f), new Vector2(960f, 320f));
+            title.lineSpacing = -18f;
+            PadBuilder.ApplyUiOutlineStyle(title, UiTheme.Gold);   // título dorado con borde oscuro: se lee sobre cualquier fondo
 
             TextMeshProUGUI prompt = EditorUi.CreateText("Prompt", dim.transform, "@menu.tap_to_play", 80f, UiTheme.Title, TextAlignmentOptions.Center, FontStyles.Bold);
+            PadBuilder.ApplyUiOutlineStyle(prompt, Color.white);
             EditorUi.Anchor(prompt.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -140f), new Vector2(960f, 140f));
 
             TextMeshProUGUI hint = EditorUi.CreateText("KeyboardHint", dim.transform, "@menu.keyboard_hint", 44f, new Color(0.9f, 0.95f, 0.9f), TextAlignmentOptions.Center, FontStyles.Normal);
             EditorUi.Anchor(hint.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -290f), new Vector2(960f, 150f));
+            PadBuilder.ApplyUiOutlineStyle(hint, new Color(0.95f, 0.98f, 0.95f));
 
             // Cambio de idioma sin entrar a Ajustes: el rótulo muestra el otro idioma (clave menu.language_switch).
             Button language = EditorUi.CreateButton("MenuLanguageButton", dim.transform, "@menu.language_switch", UiTheme.Secondary, out TextMeshProUGUI languageLabel);

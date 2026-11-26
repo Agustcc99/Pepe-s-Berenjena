@@ -90,10 +90,7 @@ namespace FarmIdle.EditorTools
             const float padSize = PadBuilder.PadSize;
             const float padTop = PadBuilder.PadTop;
 
-            mesh.AddBox(new Vector3(0f, frame * 0.5f, 0f), new Vector3(padSize, frame, padSize), Quaternion.identity, Palette.Wood);
-            mesh.AddBox(new Vector3(0f, padTop * 0.5f, 0f), new Vector3(padSize - 0.3f, padTop, padSize - 0.3f), Quaternion.identity, Palette.Cream);
-            mesh.AddCylinder(new Vector3(0f, padTop + 0.01f, 0f), 0.98f, 0.02f, 16, Quaternion.identity, upgrade.Accent);
-            mesh.AddCylinder(new Vector3(0f, padTop + 0.02f, 0f), 0.84f, 0.02f, 16, Quaternion.identity, Palette.Cream);
+            PadBuilder.AddPadBase(mesh, padSize, Palette.Wood, upgrade.Accent);
 
             float y = padTop + 0.03f;
             switch (upgrade.Kind)
@@ -204,25 +201,65 @@ namespace FarmIdle.EditorTools
             {
                 float centerX = SignCenterX(sector);
                 float z = SignZ(sector);
-                foreach (float x in new[] { centerX - 1.7f, centerX + 1.7f })
-                {
-                    mesh.AddStanding(new Vector3(x, 0f, z), new Vector3(0.16f, 1.3f, 0.16f), Quaternion.identity, Palette.Wood);
-                }
-
-                mesh.AddBox(new Vector3(centerX, 0.95f, z), new Vector3(3.6f, 0.7f, 0.1f), Quaternion.identity, Palette.SoilDark);
-                mesh.AddBox(new Vector3(centerX, 1.34f, z), new Vector3(3.6f, 0.14f, 0.12f), Quaternion.identity, sector.Accent);
+                AddSectorSign(mesh, centerX, z, sector.Accent);
             }
 
-            // La entrada: dos postes altos, un travesaño arriba y un cartel de madera con una moneda dorada.
+            // La entrada: dos postes altos con remate dorado, un travesaño con tornapuntas, dos faroles y un cartel de madera enmarcado.
             foreach (float x in new[] { -AvenueHalfWidth, AvenueHalfWidth })
             {
                 mesh.AddStanding(new Vector3(x, 0f, PlazaNorthZ), new Vector3(0.22f, 2.2f, 0.22f), Quaternion.identity, Palette.Wood);
+                mesh.AddBox(new Vector3(x, 2.3f, PlazaNorthZ), new Vector3(0.3f, 0.1f, 0.3f), Quaternion.identity, Palette.SoilLight);
+                mesh.AddSphere(new Vector3(x, 2.48f, PlazaNorthZ), 0.14f, Palette.WheatGold);
+
+                // Tornapunta: va del poste hacia adentro y sube hasta el travesaño.
+                float inward = x < 0f ? 1f : -1f;
+                mesh.AddBox(new Vector3(x + inward * 0.32f, 1.78f, PlazaNorthZ), new Vector3(0.1f, 0.75f, 0.1f), Quaternion.Euler(0f, 0f, inward * -45f), Palette.SoilLight);
+
+                // Farol colgando del travesaño, hacia el centro.
+                float lampX = x + inward * 0.95f;
+                mesh.AddBox(new Vector3(lampX, 1.9f, PlazaNorthZ), new Vector3(0.03f, 0.22f, 0.03f), Quaternion.identity, Palette.Wood);
+                mesh.AddBox(new Vector3(lampX, 1.68f, PlazaNorthZ), new Vector3(0.24f, 0.3f, 0.24f), Quaternion.identity, Palette.WheatGold);
+                mesh.AddCone(new Vector3(lampX, 1.83f, PlazaNorthZ), 0.2f, new Vector3(lampX, 2.0f, PlazaNorthZ), 4, Palette.TomatoRed);
             }
 
             mesh.AddBox(new Vector3(0f, 2.1f, PlazaNorthZ), new Vector3(AvenueHalfWidth * 2f + 0.3f, 0.2f, 0.2f), Quaternion.identity, Palette.Wood);
+            mesh.AddBox(new Vector3(0f, 2.21f, PlazaNorthZ), new Vector3(AvenueHalfWidth * 2f + 0.3f, 0.03f, 0.12f), Quaternion.identity, Palette.WheatStraw);
+            mesh.AddBox(new Vector3(0f, 1.6f, PlazaNorthZ + 0.03f), new Vector3(1.7f, 1.0f, 0.06f), Quaternion.identity, Palette.Wood);
             mesh.AddBox(new Vector3(0f, 1.6f, PlazaNorthZ), new Vector3(1.5f, 0.8f, 0.08f), Quaternion.identity, Palette.Cream);
             // IN-02: el tablón de la entrada anuncia el cultivo del día (DailyCropSign pone el texto; antes llevaba una moneda dorada).
             return mesh;
+        }
+
+        // Cartel de un sector (pulido 2026-11-25): dos postes con remate, tablón enmarcado en madera con el fondo oscuro hundido, cartela del color
+        // del sector arriba, tachuelas doradas en las esquinas y tres banderines colgando. Sigue bajo (no tapa a los sectores vecinos) y el texto
+        // (PlazaSignLabel) se ubica igual que antes: centro del tablón, 0,1 delante.
+        private static void AddSectorSign(PaletteMeshBuilder mesh, float centerX, float z, int accent)
+        {
+            Quaternion none = Quaternion.identity;
+            foreach (float x in new[] { centerX - 1.8f, centerX + 1.8f })
+            {
+                mesh.AddStanding(new Vector3(x, 0f, z), new Vector3(0.2f, 1.35f, 0.2f), none, Palette.Wood);
+                mesh.AddBox(new Vector3(x, 1.4f, z), new Vector3(0.3f, 0.07f, 0.3f), none, accent);
+                mesh.AddSphere(new Vector3(x, 1.52f, z), 0.1f, Palette.WheatGold);
+            }
+
+            mesh.AddBox(new Vector3(centerX, 0.95f, z + 0.01f), new Vector3(3.8f, 0.84f, 0.12f), none, Palette.Wood);
+            mesh.AddBox(new Vector3(centerX, 0.95f, z), new Vector3(3.5f, 0.6f, 0.14f), none, Palette.SoilDark);
+            mesh.AddBox(new Vector3(centerX, 1.43f, z), new Vector3(3.8f, 0.14f, 0.14f), none, accent);
+            mesh.AddBox(new Vector3(centerX, 1.355f, z), new Vector3(3.8f, 0.03f, 0.14f), none, Palette.WheatStraw);
+
+            foreach (float sx in new[] { -1f, 1f })
+            {
+                foreach (float sy in new[] { -1f, 1f })
+                {
+                    mesh.AddSphere(new Vector3(centerX + sx * 1.72f, 0.95f + sy * 0.25f, z - 0.075f), 0.05f, Palette.WheatGold);
+                }
+            }
+
+            for (int f = -1; f <= 1; f++)
+            {
+                mesh.AddCone(new Vector3(centerX + f * 1.1f, 0.53f, z), 0.13f, new Vector3(centerX + f * 1.1f, 0.25f, z), 3, f == 0 ? Palette.WheatGold : accent);
+            }
         }
 
         // Los tramos de valla (de un punto a otro, en el mundo): sirven para dibujarla y para ponerle colisión. El perímetro, los
@@ -370,6 +407,9 @@ namespace FarmIdle.EditorTools
                 label.textWrappingMode = TextWrappingModes.NoWrap;
                 label.overflowMode = TextOverflowModes.Overflow;
                 label.rectTransform.sizeDelta = new Vector2(3.4f, 0.7f);
+                label.enableAutoSizing = true;   // textos largos ("ALMACÉN Y EXTRAS") se achican para caber en el tablón
+                label.fontSizeMin = 3.2f;
+                label.fontSizeMax = 5.5f;
 
                 var sign = go.AddComponent<PlazaSignLabel>();
                 var serialized = new SerializedObject(sign);

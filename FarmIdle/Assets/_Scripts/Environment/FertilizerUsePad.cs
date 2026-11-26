@@ -48,7 +48,7 @@ namespace FarmIdle
         protected override string BuildText()
         {
             _text.Clear();
-            _text.Append("<size=60%>").Append(Loc.Get("pad.use_fertilizer")).Append("</size>\n");
+            _text.Append("<size=70%>").Append(Loc.Get("pad.use_fertilizer")).Append("</size>\n");
 
             if (_fertilizer == null)
             {
@@ -56,12 +56,12 @@ namespace FarmIdle
             }
             else if (_fertilizer.Stock <= 0)
             {
-                _text.Append("<color=#DCDCC8>").Append(Loc.Get("pad.no_stock")).Append("</color>");
+                _text.Append("<color=#F0F0E0>").Append(Loc.Get("pad.no_stock")).Append("</color>");
             }
             else
             {
                 _text.Append('x').Append(_fertilizer.Stock);
-                if (_fertilizer.GrowingCount <= 0) _text.Append("\n<size=50%><color=#DCDCC8>").Append(Loc.Get("pad.nothing_growing")).Append("</color></size>");
+                if (_fertilizer.GrowingCount <= 0) _text.Append("\n<size=60%><color=#F0F0E0>").Append(Loc.Get("pad.nothing_growing")).Append("</color></size>");
             }
 
             return _text.ToString();

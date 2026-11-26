@@ -74,6 +74,28 @@ namespace FarmIdle.Tests
         }
 
         [Test]
+        public void LevelCurve_BonusPoints_StartAtTheCap_AndCostTheLastLevelStep()
+        {
+            var curve = new LevelCurve(125, 20);
+
+            Assert.AreEqual(4625L, curve.BonusPointXp, "Lo que cuesta el último nivel: 125 x (19^2 - 18^2).");
+            Assert.AreEqual(0, curve.BonusPoints(0));
+            Assert.AreEqual(0, curve.BonusPoints(45125L), "Justo en el tope todavía no hay extras.");
+            Assert.AreEqual(0, curve.BonusPoints(45125L + 4624L));
+            Assert.AreEqual(1, curve.BonusPoints(45125L + 4625L));
+            Assert.AreEqual(3, curve.BonusPoints(45125L + 3 * 4625L + 100L));
+            Assert.AreEqual(int.MaxValue, curve.BonusPoints(long.MaxValue), "Una XP gigante no desborda.");
+
+            curve.BonusProgress(45125L + 4625L + 300L, out long into, out long needed);
+            Assert.AreEqual(300L, into);
+            Assert.AreEqual(4625L, needed);
+
+            curve.BonusProgress(100L, out into, out needed);
+            Assert.AreEqual(0L, into, "Antes del tope no hay avance de extras.");
+            Assert.AreEqual(0L, needed);
+        }
+
+        [Test]
         public void LevelCurve_RejectsNonsenseSettings()
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => new LevelCurve(0, 20));

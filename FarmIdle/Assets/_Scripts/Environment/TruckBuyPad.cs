@@ -63,7 +63,7 @@ namespace FarmIdle
         protected override string BuildText()
         {
             _text.Clear();
-            _text.Append("<size=60%>").Append(Loc.Get("pad.truck")).Append("</size>\n");
+            _text.Append("<size=70%>").Append(Loc.Get("pad.truck")).Append("</size>\n");
 
             if (_truck == null || _economy == null)
             {
@@ -71,13 +71,13 @@ namespace FarmIdle
             }
             else if (_truck.AllOwned)
             {
-                _text.Append("<color=#DCDCC8>").Append(Loc.Get("pad.truck_done")).Append("</color>");
+                _text.Append("<color=#F0F0E0>").Append(Loc.Get("pad.truck_done")).Append("</color>");
             }
             else
             {
-                _text.Append("<size=50%>").Append(Loc.Get(_truck.Next.NameKey)).Append("</size>\n");
-                _text.Append(_economy.CanAfford(_truck.NextCost) ? "<color=#FFFFFF>" : "<color=#DCDCC8>").Append(_truck.NextCost).Append("</color>");
-                _text.Append("\n<size=50%>").Append(_truck.Owned).Append('/').Append(_truck.Total).Append("</size>");
+                _text.Append("<size=60%>").Append(Loc.Get(_truck.Next.NameKey)).Append("</size>\n");
+                _text.Append(_economy.CanAfford(_truck.NextCost) ? "<color=#FFFFFF>" : "<color=#F0F0E0>").Append(_truck.NextCost).Append("</color>");
+                _text.Append("\n<size=60%>").Append(_truck.Owned).Append('/').Append(_truck.Total).Append("</size>");
             }
 
             return _text.ToString();

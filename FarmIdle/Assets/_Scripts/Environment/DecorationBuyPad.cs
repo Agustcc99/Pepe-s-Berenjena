@@ -64,7 +64,7 @@ namespace FarmIdle
         protected override string BuildText()
         {
             _text.Clear();
-            _text.Append("<size=60%>").Append(Loc.Get("pad.decorate")).Append("</size>\n");
+            _text.Append("<size=70%>").Append(Loc.Get("pad.decorate")).Append("</size>\n");
 
             if (_decorations == null || _economy == null)
             {
@@ -72,20 +72,20 @@ namespace FarmIdle
             }
             else if (_decorations.AllOwned)
             {
-                _text.Append("<color=#DCDCC8>").Append(Loc.Get("pad.deco_done")).Append("</color>");
+                _text.Append("<color=#F0F0E0>").Append(Loc.Get("pad.deco_done")).Append("</color>");
             }
             else if (!_decorations.IsUnlocked)
             {
-                _text.Append("<size=50%><color=#DCDCC8>").Append(Loc.Get("pad.deco_locked")).Append("</color></size>");
+                _text.Append("<size=60%><color=#F0F0E0>").Append(Loc.Get("pad.deco_locked")).Append("</color></size>");
             }
             else
             {
-                _text.Append("<size=50%>").Append(_decorations.Next.DisplayName);
+                _text.Append("<size=60%>").Append(_decorations.Next.DisplayName);
                 int charm = Mathf.RoundToInt(_decorations.Next.Charm * 100f);
                 if (charm > 0) _text.Append(" <color=#FFE066>+").Append(charm).Append("% ").Append(Loc.Get("pad.deco_charm")).Append("</color>");
                 _text.Append("</size>\n");
-                _text.Append(_economy.CanAfford(_decorations.NextCost) ? "<color=#FFFFFF>" : "<color=#DCDCC8>").Append(_decorations.NextCost).Append("</color>");
-                _text.Append("\n<size=50%>").Append(_decorations.Owned).Append('/').Append(_decorations.Total).Append("</size>");
+                _text.Append(_economy.CanAfford(_decorations.NextCost) ? "<color=#FFFFFF>" : "<color=#F0F0E0>").Append(_decorations.NextCost).Append("</color>");
+                _text.Append("\n<size=60%>").Append(_decorations.Owned).Append('/').Append(_decorations.Total).Append("</size>");
             }
 
             return _text.ToString();

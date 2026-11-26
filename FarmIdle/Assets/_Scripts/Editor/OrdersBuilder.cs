@@ -86,11 +86,12 @@ namespace FarmIdle.EditorTools
             }
         }
 
-        // La tarjeta de pedidos activos: a la izquierda, debajo de las filas de buffs y fertilizante.
+        // La tarjeta de pedidos activos: abajo a la izquierda (pedido del usuario, 2026-11-24). El pivote va abajo para que, al desplegarla,
+        // crezca hacia arriba y no se salga de la pantalla.
         internal static void BuildHud(RectTransform hud)
         {
             RectTransform root = EditorUi.CreateRect("OrdersHud", hud);
-            EditorUi.Anchor(root, new Vector2(0f, 0.5f), new Vector2(0f, 1f), new Vector2(20f, -50f), new Vector2(450f, 76f));   // más ancha: cada línea trae el premio; plegada mide 76 y la vista la agranda
+            EditorUi.Anchor(root, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(20f, 30f), new Vector2(450f, 76f));   // más ancha: cada línea trae el premio; plegada mide 76 y la vista la agranda
 
             // Plegable (IN-05): plegada solo dice "Pedidos del pueblo (N) +"; al tocarla muestra los pedidos con su premio.
             Image card = EditorUi.CreatePanel("Card", root, UiTheme.Pill, true);

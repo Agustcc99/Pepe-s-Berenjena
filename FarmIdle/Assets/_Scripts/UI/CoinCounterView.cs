@@ -16,6 +16,7 @@ namespace FarmIdle
         [SerializeField, Min(0f)] private float countSeconds = 0.35f;
         [SerializeField, Min(1f)] private float pulseScale = 1.2f;
         [SerializeField, Min(0.01f)] private float pulseSeconds = 0.2f;
+        [SerializeField, Range(0.5f, 1f)] private float spendScale = 0.92f;   // el "hundido" al gastar monedas
 
         private IReadOnlyWallet _wallet;
         private long _shown = -1;   // valor que muestra el texto ahora (-1: todavía no se escribió nada)
@@ -55,10 +56,10 @@ namespace FarmIdle
             if (_countRoutine != null) StopCoroutine(_countRoutine);
             _countRoutine = StartCoroutine(CountTo(balance));
 
-            if (delta > 0 && pulseTarget != null)
+            if (delta != 0 && pulseTarget != null)
             {
                 if (_pulseRoutine != null) StopCoroutine(_pulseRoutine);
-                _pulseRoutine = StartCoroutine(Pulse());
+                _pulseRoutine = StartCoroutine(Pulse(delta > 0 ? pulseScale : spendScale));   // ganar: late hacia afuera; gastar: se encoge un poco
             }
         }
 
@@ -79,7 +80,7 @@ namespace FarmIdle
             _countRoutine = null;
         }
 
-        private IEnumerator Pulse()
+        private IEnumerator Pulse(float peak)
         {
             float elapsed = 0f;
 
@@ -87,7 +88,7 @@ namespace FarmIdle
             {
                 elapsed += Time.unscaledDeltaTime;
                 float t = Mathf.Clamp01(elapsed / pulseSeconds);
-                float scale = 1f + (pulseScale - 1f) * Mathf.Sin(t * Mathf.PI);   // sube y vuelve a 1
+                float scale = 1f + (peak - 1f) * Mathf.Sin(t * Mathf.PI);   // sube (o baja) y vuelve a 1
                 pulseTarget.localScale = new Vector3(scale, scale, 1f);
                 yield return null;
             }

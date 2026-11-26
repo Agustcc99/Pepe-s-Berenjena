@@ -203,8 +203,48 @@ namespace FarmIdle
             _curve.Progress(_progress.Xp, out intoLevel, out neededForNext);
         }
 
-        // Puntos ganados (uno por cada nivel sobre el 1), gastados (perks elegidos que existen en la tabla) y libres.
-        public int PerkPointsEarned => Level - 1;
+        // Se dispara jugando cuando una venta da un punto extra del tope (con el total de extras ganados). Nunca al restaurar una partida.
+        public event Action<int> BonusPointEarned;
+
+        // Cuántos puntos hacen falta para llenar todos los perks (la suma de sus MaxPicks).
+        public int PerkPointsCapacity
+        {
+            get
+            {
+                int total = 0;
+                IReadOnlyList<PerkData> perks = _config.Perks;
+                for (int i = 0; i < perks.Count; i++)
+                {
+                    if (perks[i] != null) total += perks[i].MaxPicks;
+                }
+
+                return total;
+            }
+        }
+
+        // Puntos extra ganados pasado el nivel máximo (LevelCurve.BonusPoints), sin pasar de los que faltan para llenar los perks.
+        public int BonusPointsEarned
+        {
+            get
+            {
+                if (!IsMaxLevel) return 0;
+                int room = Math.Max(0, PerkPointsCapacity - (Level - 1));
+                return Math.Min(_curve.BonusPoints(_progress.Xp), room);
+            }
+        }
+
+        // La XP hacia el próximo punto extra y la que pide (0 y 0 si todavía no hay tope o ya se pueden llenar todos los perks).
+        public void GetBonusProgress(out long intoPoint, out long neededForNext)
+        {
+            intoPoint = 0L;
+            neededForNext = 0L;
+            if (!IsMaxLevel || PerkPointsCapacity - (Level - 1) <= BonusPointsEarned) return;
+
+            _curve.BonusProgress(_progress.Xp, out intoPoint, out neededForNext);
+        }
+
+        // Puntos ganados (uno por cada nivel sobre el 1, más los extras del tope), gastados (perks elegidos que existen en la tabla) y libres.
+        public int PerkPointsEarned => Level - 1 + BonusPointsEarned;
 
         public int PerkPointsSpent
         {
@@ -258,10 +298,14 @@ namespace FarmIdle
             if (crop == null || crop.SellPrice <= 0) return;
 
             int before = Level;
+            int bonusBefore = BonusPointsEarned;
             _progress.AddXp(System.Math.Max(1L, (long)System.Math.Round(crop.SellPrice * (double)PrestigeManager.XpFactor)));   // F-11: x1 sin mejora
 
             int after = Level;
             if (after > before) LevelChanged?.Invoke(after);
+
+            int bonusAfter = BonusPointsEarned;
+            if (bonusAfter > bonusBefore) BonusPointEarned?.Invoke(bonusAfter);
         }
 
         // ---------- Compras ----------

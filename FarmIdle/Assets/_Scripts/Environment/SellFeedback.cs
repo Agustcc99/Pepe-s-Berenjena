@@ -181,9 +181,13 @@ namespace FarmIdle
             if (_camera != null) popupLabel.transform.rotation = _camera.transform.rotation;
         }
 
+        // V-08: un producto llegó al pad (posición del pad). Lo escucha BurstFeedback para soltar chispas doradas.
+        public static event System.Action<Vector3> ProductArrived;
+
         private void OnArrived(long coins, float now)
         {
             SpawnCoin(now);
+            ProductArrived?.Invoke(zone.Target.position);
 
             _popupSum += coins;
             _popupUnits++;

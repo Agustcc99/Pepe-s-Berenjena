@@ -71,6 +71,7 @@ namespace FarmIdle.EditorTools
             Phase1SceneBuilder.EnsureFolder(MeshesFolder);
             for (int i = 0; i < Chunks.Length; i++) Save(_forest[i].ToMesh("SM_Forest_" + Chunks[i]), ForestPath(Chunks[i]));
             Save(_meadow.ToMesh("SM_Meadow"), MeadowPath);
+            AmbientLifeBuilder.CreateAssets();
         }
 
         private static void Save(Mesh mesh, string path)
@@ -102,6 +103,8 @@ namespace FarmIdle.EditorTools
             AddWall(root.transform, "Wall_South", new Vector3(centerX, 2f, SouthZ - 0.5f), new Vector3(width + 2f, 4f, 1f));
             AddWall(root.transform, "Wall_East", new Vector3(EastX + 0.5f, 2f, centerZ), new Vector3(1f, 4f, length + 2f));
             AddWall(root.transform, "Wall_West", new Vector3(WestX - 0.5f, 2f, centerZ), new Vector3(1f, 4f, length + 2f));
+
+            AmbientLifeBuilder.Build(material);   // nubes (sombras), pasto y arbustos que se mecen, mariposas y pájaros
         }
 
         // V-01: ambiente cálido sin costo extra: misma luz direccional (con sombra), ambiente por gradiente
@@ -232,7 +235,7 @@ namespace FarmIdle.EditorTools
             new Vector4(-11.6f, -2.2f, -9.6f, -4.6f),     // cartel de pedidos y sus pads (F-18)
         };
 
-        private static bool IsBusy(float x, float z)
+        internal static bool IsBusy(float x, float z)
         {
             foreach (Vector4 rect in Busy)
             {
@@ -283,7 +286,7 @@ namespace FarmIdle.EditorTools
             mesh.AddBox(at + Vector3.up * 0.3f, new Vector3(0.17f, 0.1f, 0.17f), turn, petal);
         }
 
-        private static float Range(System.Random random, float min, float max)
+        internal static float Range(System.Random random, float min, float max)
         {
             return min + (float)random.NextDouble() * (max - min);
         }

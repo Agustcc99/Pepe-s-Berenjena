@@ -70,7 +70,7 @@ namespace FarmIdle
         protected override string BuildText()
         {
             _text.Clear();
-            _text.Append("<size=60%>").Append(Title()).Append("</size>\n");
+            _text.Append("<size=70%>").Append(Title()).Append("</size>\n");
 
             if (_ads == null || reward == null)
             {
@@ -85,23 +85,23 @@ namespace FarmIdle
                     break;
 
                 case AdRequestStatus.RewardCooldown:
-                    _text.Append("<color=#DCDCC8>").Append(Loc.Get("pad.in")).Append(' ').Append(Mathf.CeilToInt(_ads.RewardCooldownRemaining(reward))).Append(" s</color>");
+                    _text.Append("<color=#F0F0E0>").Append(Loc.Get("pad.in")).Append(' ').Append(Mathf.CeilToInt(_ads.RewardCooldownRemaining(reward))).Append(" s</color>");
                     break;
 
                 case AdRequestStatus.Cooldown:
-                    _text.Append("<color=#DCDCC8>").Append(Loc.Get("pad.wait")).Append(' ').Append(Mathf.CeilToInt(_ads.AdCooldownRemaining())).Append(" s</color>");
+                    _text.Append("<color=#F0F0E0>").Append(Loc.Get("pad.wait")).Append(' ').Append(Mathf.CeilToInt(_ads.AdCooldownRemaining())).Append(" s</color>");
                     break;
 
                 case AdRequestStatus.NotUseful:
-                    _text.Append("<color=#DCDCC8>").Append(Loc.Get(reward.Kind == RewardKind.Fertilizer ? "pad.stock_full" : "pad.already_active")).Append("</color>");
+                    _text.Append("<color=#F0F0E0>").Append(Loc.Get(reward.Kind == RewardKind.Fertilizer ? "pad.stock_full" : "pad.already_active")).Append("</color>");
                     break;
 
                 case AdRequestStatus.NoAd:
-                    _text.Append("<color=#DCDCC8>").Append(Loc.Get("pad.no_ad")).Append("</color>");
+                    _text.Append("<color=#F0F0E0>").Append(Loc.Get("pad.no_ad")).Append("</color>");
                     break;
 
                 default:
-                    _text.Append("<color=#DCDCC8>...</color>");   // menú, pausa o anuncio en pantalla
+                    _text.Append("<color=#F0F0E0>...</color>");   // menú, pausa o anuncio en pantalla
                     break;
             }
 

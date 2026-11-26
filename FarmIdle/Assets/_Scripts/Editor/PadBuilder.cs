@@ -38,10 +38,61 @@ namespace FarmIdle.EditorTools
         {
             var mesh = new PaletteMeshBuilder();
 
-            if (background) mesh.AddBox(new Vector3(0f, 0.04f, 0f), new Vector3(FillWidth + 0.12f, 0.08f, 0.34f), Quaternion.identity, Palette.SoilDark);
+            if (background)
+            {
+                // Bandeja de madera con el fondo oscuro hundido (la barra dorada se ve "dentro").
+                mesh.AddBox(new Vector3(0f, 0.05f, 0f), new Vector3(FillWidth + 0.2f, 0.1f, 0.4f), Quaternion.identity, Palette.Wood);
+                mesh.AddBox(new Vector3(0f, 0.105f, 0f), new Vector3(FillWidth + 0.06f, 0.02f, 0.26f), Quaternion.identity, Palette.SoilDark);
+            }
             else mesh.AddBox(new Vector3(FillWidth * 0.5f, 0.1f, 0f), new Vector3(FillWidth, 0.1f, 0.22f), Quaternion.identity, Palette.WheatGold);
 
             return mesh;
+        }
+
+        // Base común de todos los pads (pulido 2026-11-25): bandeja con zócalo oscuro, marco de madera alto con tapa clara en el borde,
+        // postes en las esquinas con una tapita del color del pad, tablero crema hundido, rombos de color en las esquinas y el aro central.
+        // Mismo tamaño exterior que antes (el trigger y la separación entre pads no cambian) y solo cajas/cilindros de la paleta.
+        // ring = false deja el centro libre (el pad de venta pone su moneda).
+        internal static void AddPadBase(PaletteMeshBuilder mesh, float size, int frameColor, int accent, bool ring = true, float ringRadius = 0.98f)
+        {
+            const float rail = 0.26f;
+            const float railHeight = 0.24f;
+            Quaternion none = Quaternion.identity;
+            float half = size * 0.5f;
+            float mid = half - rail * 0.5f;
+
+            mesh.AddBox(new Vector3(0f, 0.04f, 0f), new Vector3(size - 0.04f, 0.08f, size - 0.04f), none, Palette.SoilDark);   // zócalo
+            mesh.AddBox(new Vector3(0f, PadTop * 0.5f, 0f), new Vector3(size - rail * 2f, PadTop, size - rail * 2f), none, Palette.Cream);
+
+            // Marco: dos largueros completos (±Z) y dos cortos (±X), con una tapa más clara que da volumen.
+            float shortLength = size - rail * 2f;
+            foreach (float s in new[] { -1f, 1f })
+            {
+                mesh.AddBox(new Vector3(0f, railHeight * 0.5f, s * mid), new Vector3(size, railHeight, rail), none, frameColor);
+                mesh.AddBox(new Vector3(s * mid, railHeight * 0.5f, 0f), new Vector3(rail, railHeight, shortLength), none, frameColor);
+                mesh.AddBox(new Vector3(0f, railHeight + 0.01f, s * mid), new Vector3(size - 0.1f, 0.02f, rail * 0.45f), none, Palette.WheatStraw);
+                mesh.AddBox(new Vector3(s * mid, railHeight + 0.01f, 0f), new Vector3(rail * 0.45f, 0.02f, shortLength - 0.1f), none, Palette.WheatStraw);
+            }
+
+            // Postes de esquina con tapita de color.
+            float corner = half - 0.17f;
+            float diamond = half - rail - 0.22f;
+            foreach (float sx in new[] { -1f, 1f })
+            {
+                foreach (float sz in new[] { -1f, 1f })
+                {
+                    mesh.AddBox(new Vector3(sx * corner, 0.16f, sz * corner), new Vector3(0.34f, 0.32f, 0.34f), none, frameColor);
+                    mesh.AddBox(new Vector3(sx * corner, 0.335f, sz * corner), new Vector3(0.24f, 0.05f, 0.24f), none, accent);
+
+                    // Rombo de color en cada esquina del tablero (afuera del aro).
+                    mesh.AddBox(new Vector3(sx * diamond, PadTop + 0.006f, sz * diamond), new Vector3(0.26f, 0.012f, 0.26f), Quaternion.Euler(0f, 45f, 0f), accent);
+                    mesh.AddBox(new Vector3(sx * diamond, PadTop + 0.012f, sz * diamond), new Vector3(0.13f, 0.012f, 0.13f), Quaternion.Euler(0f, 45f, 0f), Palette.Cream);
+                }
+            }
+
+            if (!ring) return;
+            mesh.AddCylinder(new Vector3(0f, PadTop + 0.01f, 0f), ringRadius, 0.02f, 20, none, accent);
+            mesh.AddCylinder(new Vector3(0f, PadTop + 0.02f, 0f), ringRadius - 0.14f, 0.02f, 20, none, Palette.Cream);
         }
 
         // El pad en sí: objeto con su trigger, su modelo, la barra de progreso y el cartel. Todavía sin cablear (eso es WirePadCommon).
@@ -122,12 +173,36 @@ namespace FarmIdle.EditorTools
         // El material con borde que trae TextMeshPro: uno solo para todos los carteles del mundo.
         internal const string OutlineMaterialPath = "Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF - Outline.mat";
 
-        // U-12 (contraste): los carteles del mundo flotan sobre pasto, piedra y madera, y el amarillo solo se perdía. Van en un
-        // amarillo casi blanco con borde negro, que se lee sobre cualquier fondo.
+        // U-12 (contraste): los carteles del mundo flotan sobre pasto, arena de la plaza y madera. El amarillo clarito se perdía sobre
+        // la arena (playtest 2026-11): ahora van en blanco puro con un borde grueso marrón casi negro, que se lee sobre cualquier fondo.
+        // El borde vive en el material compartido (un solo material para todos los carteles: no suma draw calls).
+        internal static readonly Color WorldLabelFace = Color.white;
+        internal static readonly Color WorldLabelOutline = new Color(0.12f, 0.07f, 0.03f, 1f);
+        internal const float WorldLabelOutlineWidth = 0.45f;   // 2026-11-24: 0,32 se perdía sobre los carteles claros de los pads; con la sombra de abajo se lee en cualquier fondo
+
         internal static void ApplyWorldLabelStyle(TextMeshPro label)
         {
-            label.fontSharedMaterial = Phase2SceneBuilder.LoadRequired<Material>(OutlineMaterialPath);
-            label.color = new Color(1f, 0.98f, 0.72f);
+            var material = Phase2SceneBuilder.LoadRequired<Material>(OutlineMaterialPath);
+            material.SetColor("_OutlineColor", WorldLabelOutline);
+            material.SetFloat("_OutlineWidth", WorldLabelOutlineWidth);
+            material.EnableKeyword("UNDERLAY_ON");   // sombra oscura detrás de las letras: parte del mismo material, no suma draw calls
+            material.SetColor("_UnderlayColor", new Color(0f, 0f, 0f, 0.9f));
+            material.SetFloat("_UnderlayOffsetX", 0.6f);
+            material.SetFloat("_UnderlayOffsetY", -0.6f);
+            material.SetFloat("_UnderlayDilate", 0.5f);
+            material.SetFloat("_UnderlaySoftness", 0.25f);
+            EditorUtility.SetDirty(material);
+
+            label.fontSharedMaterial = material;
+            label.color = WorldLabelFace;
+        }
+
+        // Pulido (2026-11-25): los textos grandes de la pantalla de inicio comparten el mismo material con borde (cero materiales nuevos).
+        internal static void ApplyUiOutlineStyle(TextMeshProUGUI label, Color face)
+        {
+            var material = Phase2SceneBuilder.LoadRequired<Material>(OutlineMaterialPath);
+            label.fontSharedMaterial = material;
+            label.color = face;
         }
     }
 }

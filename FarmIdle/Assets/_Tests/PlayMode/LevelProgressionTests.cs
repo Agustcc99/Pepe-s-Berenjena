@@ -112,6 +112,50 @@ namespace FarmIdle.Tests
             yield break;
         }
 
+        // Playtest 2026-11: en el nivel 20 había 19 puntos para 50 casilleros. Pasado el tope, cada paso de XP (el del último nivel: 4.625
+        // con esta curva) da un punto extra hasta poder llenar todos los perks. Con perks de 10 casilleros cada uno (4 = 40 en total).
+        [UnityTest]
+        public IEnumerator PastTheMaxLevel_EveryStepOfXp_GivesAnExtraPoint_UntilAllPerksCanBeFilled()
+        {
+            PerkData[] big =
+            {
+                TestReflection.CreatePerk("big-a", PerkKind.BackpackCapacity, 1f, 10),
+                TestReflection.CreatePerk("big-b", PerkKind.MoveSpeed, 0.01f, 10),
+                TestReflection.CreatePerk("big-c", PerkKind.BackpackCapacity, 1f, 10),
+                TestReflection.CreatePerk("big-d", PerkKind.MoveSpeed, 0.01f, 10),
+            };
+            TestReflection.Set(_rig.Config, "perks", big);
+            Assert.AreEqual(40, _rig.Progression.PerkPointsCapacity);
+
+            const long step = 4625L;   // 125 x (19^2 - 18^2)
+            _rig.Progression.Restore(new ProgressData { xp = 45125L + step - 10L });   // a 10 de XP del primer punto extra
+            Assert.AreEqual(20, _rig.Progression.Level);
+            Assert.AreEqual(0, _rig.Progression.BonusPointsEarned);
+            Assert.AreEqual(19, _rig.Progression.PerkPointsEarned);
+
+            var bonuses = new List<int>();
+            _rig.Progression.BonusPointEarned += bonuses.Add;
+            GainXp(10);
+            Assert.AreEqual(1, _rig.Progression.BonusPointsEarned);
+            Assert.AreEqual(20, _rig.Progression.PerkPointsEarned, "El nivel sigue en 20 pero hay un punto más.");
+            CollectionAssert.AreEqual(new[] { 1 }, bonuses, "Avisa una vez, con el total de extras.");
+            Assert.AreEqual(20, _rig.Progression.Level);
+
+            _rig.Progression.GetBonusProgress(out long into, out long needed);
+            Assert.AreEqual(0L, into);
+            Assert.AreEqual(step, needed);
+
+            _rig.Progression.Restore(new ProgressData { xp = 9_999_999L });
+            Assert.AreEqual(21, _rig.Progression.BonusPointsEarned, "Se frena en los puntos que faltan para llenar los perks (40 - 19).");
+            Assert.AreEqual(40, _rig.Progression.PerkPointsEarned);
+            _rig.Progression.GetBonusProgress(out into, out needed);
+            Assert.AreEqual(0L, needed, "Con todo lleno ya no hay un próximo punto.");
+
+            foreach (PerkData perk in big) Object.DestroyImmediate(perk);
+            TestReflection.Set(_rig.Config, "perks", _rig.Perks);
+            yield break;
+        }
+
         // ---------- Elegir un perk ----------
 
         [UnityTest]

@@ -13,7 +13,8 @@ namespace FarmIdle.EditorTools
     internal static class Phase1SceneBuilder
     {
         internal const string MaterialsFolder = "Assets/Materials";
-        private const int GroundTexels = 32;
+        private const int GroundTexels = 128;
+        private const float GroundWorldSize = 8f;   // unidades del mundo que cubre una repetición de la textura del pasto
 
         // Agrega el mundo de la Fase 1 a la escena abierta (que tiene que traer la Main Camera por defecto)
         // y devuelve el Canvas con el joystick, para colgarle más UI.
@@ -21,10 +22,10 @@ namespace FarmIdle.EditorTools
         {
             EnsureFolder(MaterialsFolder);
 
-            Texture2D checker = CreateCheckerTexture();
-            // Cuadros de 2 unidades: el plano mide 100, o sea 50 texels, y la textura tiene GroundTexels por lado.
-            float groundTiling = 50f / GroundTexels;
-            Material groundMat = CreateMaterial("M_Ground", Color.white, checker, new Vector2(groundTiling, groundTiling));
+            Texture2D grass = CreateGrassTexture();
+            // El plano mide 100 unidades y cada repetición de la textura cubre GroundWorldSize.
+            float groundTiling = 100f / GroundWorldSize;
+            Material groundMat = CreateMaterial("M_Ground", Color.white, grass, new Vector2(groundTiling, groundTiling));
             Material playerMat = CreateMaterial("M_Player", new Color(0.95f, 0.55f, 0.15f), null, Vector2.one);
             Material noseMat = CreateMaterial("M_PlayerNose", Color.white, null, Vector2.one);
 
@@ -256,29 +257,35 @@ namespace FarmIdle.EditorTools
 
         // ---------- Materiales y texturas ----------
 
-        private static Texture2D CreateCheckerTexture()
+        private static Texture2D CreateGrassTexture()
         {
-            const string path = MaterialsFolder + "/T_GroundChecker.png";
+            const string path = MaterialsFolder + "/T_GroundGrass.png";
 
-            // V-06: damero con variación. Cada texel (2 unidades en el mundo) sigue la paridad del damero, pero una parte sale
-            // más clara o más oscura, con un generador fijo: el pasto deja de verse como un tablero y la textura es siempre la misma.
-            var shades = new[]
-            {
-                new Color32(112, 168, 84, 255), new Color32(98, 152, 72, 255),    // damero base
-                new Color32(124, 180, 90, 255), new Color32(88, 142, 66, 255),    // más claro / más oscuro
-            };
+            // V-06 / playtest 2026-11: el damero se leía como un tablero. Ahora el pasto es una textura que repite cada GroundWorldSize
+            // unidades, hecha con ruido de valor periódico (dos escalas: manchones grandes de tono y variación fina) más motitas
+            // sueltas de brizna clara y de sombra. Sin paridad ni cuadros; generador fijo, así que la textura es siempre la misma.
+            var dark = new Color(0.30f, 0.52f, 0.22f);
+            var mid = new Color(0.40f, 0.65f, 0.29f);
+            var light = new Color(0.50f, 0.76f, 0.34f);
             var pixels = new Color32[GroundTexels * GroundTexels];
             uint seed = 12345u;
             for (int y = 0; y < GroundTexels; y++)
             {
                 for (int x = 0; x < GroundTexels; x++)
                 {
+                    float u = x / (float)GroundTexels;
+                    float v = y / (float)GroundTexels;
+                    float broad = PeriodicNoise(u, v, 4, 11);                 // manchones de ~2 unidades
+                    float fine = PeriodicNoise(u, v, 16, 23);                 // variación corta
+                    float tone = Mathf.Clamp01(broad * 0.7f + fine * 0.3f);
+                    Color color = tone < 0.5f ? Color.Lerp(dark, mid, tone * 2f) : Color.Lerp(mid, light, (tone - 0.5f) * 2f);
+
                     seed = seed * 1664525u + 1013904223u;
                     float roll = (seed >> 8 & 0xFFFF) / 65535f;
-                    int index = (x + y) % 2;                   // paridad del damero
-                    if (roll > 0.80f) index = 2;               // 20 %: parche claro
-                    else if (roll < 0.14f) index = 3;          // 14 %: parche oscuro
-                    pixels[y * GroundTexels + x] = shades[index];
+                    if (roll > 0.965f) color = Color.Lerp(color, new Color(0.66f, 0.86f, 0.42f), 0.75f);        // brizna clara
+                    else if (roll < 0.04f) color = Color.Lerp(color, new Color(0.18f, 0.36f, 0.15f), 0.65f);    // sombra entre matas
+
+                    pixels[y * GroundTexels + x] = color;
                 }
             }
 
@@ -293,15 +300,42 @@ namespace FarmIdle.EditorTools
                 AssetDatabase.ImportAsset(path);
             }
 
-            // Filtro Point y sin mipmaps: los cuadros quedan nítidos.
+            // Filtro bilineal con mipmaps: los manchones se funden suaves de cerca y no titilan de lejos.
             var importer = (TextureImporter)AssetImporter.GetAtPath(path);
-            importer.filterMode = FilterMode.Point;
-            importer.mipmapEnabled = false;
+            importer.filterMode = FilterMode.Bilinear;
+            importer.mipmapEnabled = true;
             importer.wrapMode = TextureWrapMode.Repeat;
             importer.textureCompression = TextureImporterCompression.Uncompressed;
             importer.SaveAndReimport();
 
             return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
+        // Ruido de valor que se repite sin costura cada 'cells' celdas (u y v en 0..1): las esquinas se envuelven con módulo.
+        private static float PeriodicNoise(float u, float v, int cells, uint seed)
+        {
+            float x = u * cells;
+            float y = v * cells;
+            int x0 = Mathf.FloorToInt(x);
+            int y0 = Mathf.FloorToInt(y);
+            float fx = x - x0;
+            float fy = y - y0;
+            fx = fx * fx * (3f - 2f * fx);
+            fy = fy * fy * (3f - 2f * fy);
+
+            float a = CellValue(x0, y0, cells, seed);
+            float b = CellValue(x0 + 1, y0, cells, seed);
+            float c = CellValue(x0, y0 + 1, cells, seed);
+            float d = CellValue(x0 + 1, y0 + 1, cells, seed);
+            return Mathf.Lerp(Mathf.Lerp(a, b, fx), Mathf.Lerp(c, d, fx), fy);
+        }
+
+        private static float CellValue(int x, int y, int cells, uint seed)
+        {
+            uint h = (uint)(x % cells) * 374761393u + (uint)(y % cells) * 668265263u + seed * 2246822519u;
+            h = (h ^ (h >> 13)) * 1274126177u;
+            h ^= h >> 16;
+            return (h & 0xFFFFu) / 65535f;
         }
 
         internal static Material CreateMaterial(string name, Color color, Texture2D baseMap, Vector2 tiling)

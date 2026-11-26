@@ -196,10 +196,7 @@ namespace FarmIdle.EditorTools
             const float size = PadBuilder.PadSize;
             const float top = PadBuilder.PadTop;
 
-            mesh.AddBox(new Vector3(0f, frame * 0.5f, 0f), new Vector3(size, frame, size), Quaternion.identity, Palette.Wood);
-            mesh.AddBox(new Vector3(0f, top * 0.5f, 0f), new Vector3(size - 0.3f, top, size - 0.3f), Quaternion.identity, Palette.Cream);
-            mesh.AddCylinder(new Vector3(0f, top + 0.01f, 0f), 0.98f, 0.02f, 16, Quaternion.identity, perk.Accent);
-            mesh.AddCylinder(new Vector3(0f, top + 0.02f, 0f), 0.84f, 0.02f, 16, Quaternion.identity, Palette.Cream);
+            PadBuilder.AddPadBase(mesh, size, Palette.Wood, perk.Accent);
 
             float y = top + 0.03f;
             switch (perk.Kind)
@@ -304,17 +301,19 @@ namespace FarmIdle.EditorTools
         {
             Image pill = EditorUi.CreatePanel("LevelBar", hud, UiTheme.Pill, false);
             RectTransform root = pill.rectTransform;
-            EditorUi.Anchor(root, new Vector2(0f, 1f), new Vector2(0.5f, 0.5f), new Vector2(330f, -85f), new Vector2(600f, 110f));
+            // 500 de ancho (30 a 530): con el canvas de 1080x1920 que escala por ancho y alto a la vez, un celular alargado (9:21)
+            // queda con ~940 de ancho, y el contador de monedas (360, pegado a la derecha) ocupa de 550 a 910. Más ancho se pisaban.
+            EditorUi.Anchor(root, new Vector2(0f, 1f), new Vector2(0.5f, 0.5f), new Vector2(280f, -85f), new Vector2(500f, 110f));
 
             TextMeshProUGUI level = EditorUi.CreateText("Level", root, "", 52f, new Color(1f, 0.92f, 0.45f), TextAlignmentOptions.Left, FontStyles.Bold);
             level.enableAutoSizing = true;
             level.fontSizeMin = 28f;
             level.fontSizeMax = 52f;
-            EditorUi.Anchor(level.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(22f, 0f), new Vector2(180f, 90f));
+            EditorUi.Anchor(level.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(22f, 0f), new Vector2(165f, 90f));
 
             // Barra: fondo oscuro y relleno que escala en X desde su borde izquierdo.
             Image back = EditorUi.CreatePanel("BarBack", root, UiTheme.BarBack, false);
-            EditorUi.Anchor(back.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(210f, 16f), new Vector2(370f, 34f));
+            EditorUi.Anchor(back.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(195f, 16f), new Vector2(285f, 34f));
 
             Image fill = EditorUi.CreatePanel("Fill", back.transform, UiTheme.BarFill, false);
             RectTransform fillRect = fill.rectTransform;
@@ -325,7 +324,7 @@ namespace FarmIdle.EditorTools
             fillRect.offsetMax = new Vector2(-3f, -3f);
 
             TextMeshProUGUI xp = EditorUi.CreateText("Xp", root, "", 26f, UiTheme.BodyText, TextAlignmentOptions.Left);
-            EditorUi.Anchor(xp.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(214f, -26f), new Vector2(370f, 34f));
+            EditorUi.Anchor(xp.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(199f, -26f), new Vector2(285f, 34f));
 
             TextMeshProUGUI points = EditorUi.CreateText("Points", root, "", 34f, new Color(1f, 0.92f, 0.45f), TextAlignmentOptions.Left, FontStyles.Bold);
             EditorUi.Anchor(points.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(10f, -8f), new Vector2(800f, 50f));

@@ -45,6 +45,32 @@ namespace FarmIdle
             return (int)Math.Min(steps + 1, _maxLevel);
         }
 
+        // Puntos extra tras el tope (playtest 2026-11: en el nivel 20 solo había 19 puntos para 50 casilleros de perks). Pasado el nivel
+        // máximo, cada 'BonusPointXp' de XP da un punto de perk más; el nivel no cambia. Cuesta lo mismo que el último nivel de la curva.
+        public long BonusPointXp => Math.Max(1L, XpForLevel(_maxLevel) - XpForLevel(_maxLevel - 1));
+
+        // Cuántos puntos extra dio esa XP total (0 hasta llegar al tope). Sin tope propio: el que acota es quien conoce los perks.
+        public int BonusPoints(long xp)
+        {
+            long beyond = xp - XpForLevel(_maxLevel);
+            return beyond <= 0L ? 0 : (int)Math.Min(int.MaxValue, beyond / BonusPointXp);
+        }
+
+        // Cuánta XP lleva hacia el próximo punto extra y cuánta pide (antes del tope: 0 y 0).
+        public void BonusProgress(long xp, out long intoPoint, out long neededForNext)
+        {
+            long beyond = xp - XpForLevel(_maxLevel);
+            if (beyond < 0L)
+            {
+                intoPoint = 0L;
+                neededForNext = 0L;
+                return;
+            }
+
+            neededForNext = BonusPointXp;
+            intoPoint = beyond % neededForNext;
+        }
+
         // Cuánta XP lleva dentro del nivel actual y cuánta pide el nivel siguiente (en el tope: 0 y 0).
         public void Progress(long xp, out long intoLevel, out long neededForNext)
         {

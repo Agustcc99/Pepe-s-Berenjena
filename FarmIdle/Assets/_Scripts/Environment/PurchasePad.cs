@@ -245,7 +245,7 @@ namespace FarmIdle
 
             _shownRemaining = key;
             _text.Clear();
-            _text.Append("<size=60%>").Append(_title).Append("</size>\n");
+            _text.Append("<size=70%>").Append(_title).Append("</size>\n");
             if (purchasable) _text.Append(remaining);
             else _text.Append(Loc.Get("pad.max"));
             label.text = _text.ToString();   // una cadena corta por cambio de monedas (unas decenas por compra): no pesa

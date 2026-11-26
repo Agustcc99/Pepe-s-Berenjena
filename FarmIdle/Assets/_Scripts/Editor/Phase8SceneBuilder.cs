@@ -195,10 +195,7 @@ namespace FarmIdle.EditorTools
             const float top = PadBuilder.PadTop;
             int accent = icon == PadIcon.Use ? Palette.LeafLight : (icon == PadIcon.Buy ? Palette.WheatGold : (icon == PadIcon.Decor ? Palette.Flower : Palette.Water));
 
-            mesh.AddBox(new Vector3(0f, frame * 0.5f, 0f), new Vector3(size, frame, size), Quaternion.identity, Palette.Wood);
-            mesh.AddBox(new Vector3(0f, top * 0.5f, 0f), new Vector3(size - 0.3f, top, size - 0.3f), Quaternion.identity, Palette.Cream);
-            mesh.AddCylinder(new Vector3(0f, top + 0.01f, 0f), 0.98f, 0.02f, 16, Quaternion.identity, accent);
-            mesh.AddCylinder(new Vector3(0f, top + 0.02f, 0f), 0.84f, 0.02f, 16, Quaternion.identity, Palette.Cream);
+            PadBuilder.AddPadBase(mesh, size, Palette.Wood, accent);
 
             float y = top + 0.03f;
             switch (icon)
@@ -410,7 +407,7 @@ namespace FarmIdle.EditorTools
         {
             RectTransform root = EditorUi.CreateRect("RewardHud", hud);
             EditorUi.Anchor(root, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(20f, 80f), new Vector2(430f, 220f));
-
+            root.gameObject.AddComponent<Canvas>();   // Canvas anidado: las barras de buffs cambian seguido y no tienen por qué armar de nuevo el resto del HUD
             RewardHudView.Row[] buffRows = { CreateHudRow(root, "BuffRow1", 0, new Color(0.25f, 0.65f, 0.95f)), CreateHudRow(root, "BuffRow2", 1, new Color(0.25f, 0.65f, 0.95f)) };
             RewardHudView.Row fertilizerRow = CreateHudRow(root, "FertilizerRow", 2, UiTheme.BarFill);
             fertilizerRow.fill.gameObject.SetActive(false);   // el fertilizante no vence: sin barra

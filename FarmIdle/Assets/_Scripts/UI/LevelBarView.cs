@@ -30,6 +30,13 @@ namespace FarmIdle
         private ProgressionManager _progression;
         private readonly StringBuilder _text = new StringBuilder(48);
         private Coroutine _levelUpRoutine;
+        private Coroutine _fillRoutine;
+        private const float FillSeconds = 0.5f;   // lo que tarda la barra en recorrer de vacía a llena
+        private bool _fillShown;                   // false hasta que se escribe la primera fracción (esa va sin animar)
+        private bool _fillWrap;
+        private int _fillLevel;
+        private float _fillValue = 0.001f;
+        private float _fillTarget = 0.001f;
 
         private void OnEnable()
         {
@@ -42,6 +49,7 @@ namespace FarmIdle
 
             _progression.Changed += OnProgressChanged;
             _progression.LevelChanged += OnLevelChanged;
+            _progression.BonusPointEarned += OnBonusPointEarned;
             Loc.Changed += Refresh;
             if (levelUpLabel != null) levelUpLabel.gameObject.SetActive(false);
             Refresh();
@@ -54,11 +62,15 @@ namespace FarmIdle
                 Loc.Changed -= Refresh;
                 _progression.Changed -= OnProgressChanged;
                 _progression.LevelChanged -= OnLevelChanged;
+                _progression.BonusPointEarned -= OnBonusPointEarned;
                 _progression = null;
             }
 
             // Al desactivarse Unity detiene las corrutinas; hay que dejar todo en su estado de reposo.
             _levelUpRoutine = null;
+            _fillRoutine = null;
+            _fillShown = false;
+            _fillWrap = false;
             if (pulseTarget != null) pulseTarget.localScale = Vector3.one;
             if (levelUpLabel != null) levelUpLabel.gameObject.SetActive(false);
         }
@@ -73,9 +85,19 @@ namespace FarmIdle
         private void OnLevelChanged(int level)
         {
             Refresh();
+            StartBanner(Loc.Format("hud.level_up", level));
+        }
 
+        private void OnBonusPointEarned(int total)
+        {
+            Refresh();
+            StartBanner(Loc.Get("hud.bonus_point"));
+        }
+
+        private void StartBanner(string text)
+        {
             if (_levelUpRoutine != null) StopCoroutine(_levelUpRoutine);
-            _levelUpRoutine = StartCoroutine(LevelUp(level));
+            _levelUpRoutine = StartCoroutine(LevelUp(text));
         }
 
         private void Refresh()
@@ -84,6 +106,8 @@ namespace FarmIdle
 
             int level = _progression.Level;
             _progression.GetLevelProgress(out long into, out long needed);
+            // En el nivel máximo la barra muestra el avance al próximo punto extra (hasta poder llenar todos los perks).
+            if (needed <= 0L && _progression.IsMaxLevel) _progression.GetBonusProgress(out into, out needed);
 
             if (levelLabel != null)
             {
@@ -94,7 +118,7 @@ namespace FarmIdle
             }
 
             float fraction = needed > 0L ? Mathf.Clamp01(into / (float)needed) : 1f;
-            if (fill != null) fill.localScale = new Vector3(Mathf.Max(0.001f, fraction), 1f, 1f);
+            SetFill(fraction, level);
 
             if (xpLabel != null)
             {
@@ -114,11 +138,57 @@ namespace FarmIdle
             }
         }
 
-        private IEnumerator LevelUp(int level)
+        // La barra no salta: sube suave hasta la fracción nueva. Si la fracción baja (subió de nivel) primero llega a lleno y
+        // recién ahí arranca de cero. La primera vez (al abrir la escena o cargar) se pone directo, sin animar.
+        private void SetFill(float fraction, int level)
+        {
+            if (fill == null) return;
+
+            fraction = Mathf.Max(0.001f, fraction);
+            int previousLevel = _fillLevel;
+            _fillLevel = level;
+            if (!_fillShown || !isActiveAndEnabled)
+            {
+                _fillShown = true;
+                _fillValue = fraction;
+                _fillTarget = fraction;
+                fill.localScale = new Vector3(fraction, 1f, 1f);
+                return;
+            }
+
+            // Nivel nuevo: llenar y reiniciar. Si la fracción baja sin subir de nivel (nueva temporada), solo baja.
+            if (fraction < _fillTarget - 0.0001f && level > previousLevel) _fillWrap = true;
+            else if (fraction < _fillTarget - 0.0001f) _fillValue = Mathf.Min(_fillValue, fraction);
+            _fillTarget = fraction;
+            if (_fillRoutine == null) _fillRoutine = StartCoroutine(AnimateFill());
+        }
+
+        private IEnumerator AnimateFill()
+        {
+            while (true)
+            {
+                float goal = _fillWrap ? 1f : _fillTarget;
+                _fillValue = Mathf.MoveTowards(_fillValue, goal, Time.unscaledDeltaTime / FillSeconds);
+                fill.localScale = new Vector3(Mathf.Max(0.001f, _fillValue), 1f, 1f);
+
+                if (Mathf.Approximately(_fillValue, goal))
+                {
+                    if (!_fillWrap) break;
+                    _fillWrap = false;
+                    _fillValue = 0.001f;
+                }
+
+                yield return null;
+            }
+
+            _fillRoutine = null;
+        }
+
+        private IEnumerator LevelUp(string text)
         {
             if (levelUpLabel != null)
             {
-                levelUpLabel.text = Loc.Format("hud.level_up", level);
+                levelUpLabel.text = text;
                 levelUpLabel.gameObject.SetActive(true);
             }
 

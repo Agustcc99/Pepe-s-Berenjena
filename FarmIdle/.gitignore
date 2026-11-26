@@ -68,3 +68,6 @@ crashlytics-build.properties
 
 # Salida intermedia de CMake/Ninja al compilar para Android (GameActivity)
 /.utmp/
+
+# Escenas temporales que deja el Test Runner cuando una corrida de PlayMode se corta
+/[Aa]ssets/InitTestScene*.unity*

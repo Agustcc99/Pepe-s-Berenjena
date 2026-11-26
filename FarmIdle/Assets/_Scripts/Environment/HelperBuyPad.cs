@@ -63,7 +63,7 @@ namespace FarmIdle
         protected override string BuildText()
         {
             _text.Clear();
-            _text.Append("<size=60%>").Append(Loc.Get("pad.helpers")).Append("</size>\n");
+            _text.Append("<size=70%>").Append(Loc.Get("pad.helpers")).Append("</size>\n");
 
             if (_helpers == null || _economy == null)
             {
@@ -71,14 +71,14 @@ namespace FarmIdle
             }
             else if (_helpers.IsMaxed)
             {
-                _text.Append("<color=#DCDCC8>").Append(Loc.Get("pad.helpers_max")).Append("</color>");
-                _text.Append("\n<size=50%>").Append(Loc.Format("pad.helpers_bonus", Mathf.RoundToInt(_helpers.Share * 100f))).Append("</size>");
+                _text.Append("<color=#F0F0E0>").Append(Loc.Get("pad.helpers_max")).Append("</color>");
+                _text.Append("\n<size=60%>").Append(Loc.Format("pad.helpers_bonus", Mathf.RoundToInt(_helpers.Share * 100f))).Append("</size>");
             }
             else
             {
-                _text.Append("<size=50%>").Append(_helpers.Next.DisplayName).Append("</size>\n");
-                _text.Append(_economy.CanAfford(_helpers.NextCost) ? "<color=#FFFFFF>" : "<color=#DCDCC8>").Append(_helpers.NextCost).Append("</color>");
-                _text.Append("\n<size=50%>").Append(Loc.Format("pad.helpers_bonus", Mathf.RoundToInt(_helpers.Next.Share * 100f))).Append("</size>");
+                _text.Append("<size=60%>").Append(_helpers.Next.DisplayName).Append("</size>\n");
+                _text.Append(_economy.CanAfford(_helpers.NextCost) ? "<color=#FFFFFF>" : "<color=#F0F0E0>").Append(_helpers.NextCost).Append("</color>");
+                _text.Append("\n<size=60%>").Append(Loc.Format("pad.helpers_bonus", Mathf.RoundToInt(_helpers.Next.Share * 100f))).Append("</size>");
             }
 
             return _text.ToString();

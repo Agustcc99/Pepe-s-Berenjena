@@ -111,6 +111,16 @@ mergeInto(LibraryManager.library, {
     }
   },
 
+  // Tope de FPS que puso la página (WebGLTemplates/FarmIdle/index.html: 30 en iPhone/iPad, 0 si no limita). El juego lo lee para no
+  // confundir ese ritmo a propósito con un celular lento (AdaptiveQuality).
+  FI_FpsCap: function () {
+    try {
+      return typeof window.fiFpsCap === 'number' ? window.fiFpsCap : 0;
+    } catch (e) {
+      return 0;
+    }
+  },
+
   // ---------- Portal (D-03) ----------
   // El lado C# es Managers/WebPortal.cs. La página que aloja el juego define window.FarmIdlePortal (lo hace WebPortals/crazygames-adapter.js);
   // sin él no pasa nada y el juego sigue igual:

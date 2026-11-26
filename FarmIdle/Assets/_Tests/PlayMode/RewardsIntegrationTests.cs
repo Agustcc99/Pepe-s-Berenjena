@@ -109,7 +109,7 @@ namespace FarmIdle.Tests
             {
                 "GameManager", "PoolManager", "EconomyManager", "PlotCensus", "BackpackManager", "ProgressionManager",
                 "BuffManager", "FertilizerManager", "PrestigeManager", "OfflineManager", "MissionManager", "AchievementManager", "DailyRewardManager", "DecorationManager", "HelperManager", "SkinManager", "OrdersManager", "DailyCropManager", "TruckManager", "PlotStateManager", "SettingsManager", "TutorialManager", "SaveManager", "AdsManager", "OfferManager",
-                "AudioManager", "HapticsManager", "AnalyticsManager", "PortalManager"
+                "AudioManager", "HapticsManager", "AnalyticsManager", "PortalManager", "AdaptiveQuality"
             }, order);
 
             // Las secciones nuevas se registraron después de las existentes (y el SaveManager las tiene todas): economía, progreso,

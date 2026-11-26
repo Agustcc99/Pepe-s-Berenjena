@@ -37,10 +37,7 @@ namespace FarmIdle.EditorTools
             const float frame = 0.12f;
             const float padTop = PadBuilder.PadTop;
 
-            mesh.AddBox(new Vector3(0f, frame * 0.5f, 0f), new Vector3(GateSize, frame, GateSize), Quaternion.identity, Palette.Stone);
-            mesh.AddBox(new Vector3(0f, padTop * 0.5f, 0f), new Vector3(GateSize - 0.3f, padTop, GateSize - 0.3f), Quaternion.identity, Palette.Cream);
-            mesh.AddCylinder(new Vector3(0f, padTop + 0.01f, 0f), 1.05f, 0.02f, 16, Quaternion.identity, Palette.Stone);
-            mesh.AddCylinder(new Vector3(0f, padTop + 0.02f, 0f), 0.9f, 0.02f, 16, Quaternion.identity, Palette.Cream);
+            PadBuilder.AddPadBase(mesh, GateSize, Palette.Stone, Palette.WheatGold, true, 1.05f);
 
             // Un candado grande en el piso.
             mesh.AddBox(new Vector3(0f, padTop + 0.25f, 0f), new Vector3(0.7f, 0.5f, 0.28f), Quaternion.identity, Palette.WheatGold);

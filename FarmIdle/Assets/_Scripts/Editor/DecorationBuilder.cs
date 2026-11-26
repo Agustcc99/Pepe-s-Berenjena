@@ -70,7 +70,7 @@ namespace FarmIdle.EditorTools
             "part_windmill_blades", "part_flag_cloth", "part_butterfly", "part_firefly", "part_duck", "part_bird", "part_chicken",
         };
 
-        private static string PartMeshPath(string id) { return MeshesFolder + "/SM_" + id + ".asset"; }
+        internal static string PartMeshPath(string id) { return MeshesFolder + "/SM_" + id + ".asset"; }
 
         private static string SkinPath(string id) { return DataFolder + "/" + id + ".asset"; }
 
@@ -265,7 +265,7 @@ namespace FarmIdle.EditorTools
 
         // Un bicho que da vueltas: un pivote que orbita (mira hacia donde va) con la malla adentro. Con 'pulseSpeed' > 0 la malla
         // además aletea (mariposa: achica el ancho) o brilla (luciérnaga: achica todo) según 'pulseAmount'.
-        private static void Orbiter(Transform item, string name, string partId, Material material, Vector3 center, float radius, float turnsPerSecond,
+        internal static void Orbiter(Transform item, string name, string partId, Material material, Vector3 center, float radius, float turnsPerSecond,
             float bob, float phase, float pulseSpeed, float pulseAmount = 0.5f)
         {
             var pivot = new GameObject(name);
@@ -276,12 +276,12 @@ namespace FarmIdle.EditorTools
             Transform part = Part(pivot.transform, "Mesh", partId, material, Vector3.zero);
             if (pulseSpeed > 0f)
             {
-                Vector3 axes = partId == "part_butterfly" ? Vector3.right : Vector3.one;
+                Vector3 axes = partId == "part_butterfly" ? Vector3.right : partId == "part_bird" ? Vector3.up : Vector3.one;   // el pájaro aletea achicando el alto
                 Motion(part.gameObject, DecorationMotionKind.Pulse, axes, pulseAmount, pulseSpeed, 0f, phase);
             }
         }
 
-        private static void Motion(GameObject target, DecorationMotionKind kind, Vector3 axis, float amount, float speed, float bob, float phase)
+        internal static void Motion(GameObject target, DecorationMotionKind kind, Vector3 axis, float amount, float speed, float bob, float phase)
         {
             var motion = target.AddComponent<DecorationMotion>();
             var serialized = new SerializedObject(motion);
@@ -426,8 +426,15 @@ namespace FarmIdle.EditorTools
                     break;
 
                 case "part_flag_cloth":   // origen en el mástil, la tela sale hacia +x
-                    mesh.AddBox(new Vector3(0.6f, 0f, 0f), new Vector3(1.1f, 0.7f, 0.05f), none, Palette.TomatoRed);
-                    mesh.AddBox(new Vector3(0.6f, 0f, -0.03f), new Vector3(1.1f, 0.2f, 0.03f), none, Palette.White);
+                    // Estandarte de granja (antes: rojo con franja blanca, que parecía una bandera de país): verde pasto con borde oscuro
+                    // y un rombo dorado (un trigo/sol) en el medio, visible de los dos lados.
+                    mesh.AddBox(new Vector3(0.6f, 0f, 0f), new Vector3(1.1f, 0.7f, 0.05f), none, Palette.LeafLight);
+                    mesh.AddBox(new Vector3(0.6f, 0.31f, 0f), new Vector3(1.1f, 0.08f, 0.06f), none, Palette.LeafDark);    // borde de arriba
+                    mesh.AddBox(new Vector3(0.6f, -0.31f, 0f), new Vector3(1.1f, 0.08f, 0.06f), none, Palette.LeafDark);   // borde de abajo
+                    Quaternion diamond = Quaternion.Euler(0f, 0f, 45f);
+                    mesh.AddBox(new Vector3(0.6f, 0f, -0.03f), new Vector3(0.34f, 0.34f, 0.03f), diamond, Palette.WheatGold);
+                    mesh.AddBox(new Vector3(0.6f, 0f, 0.03f), new Vector3(0.34f, 0.34f, 0.03f), diamond, Palette.WheatGold);
+                    mesh.AddBox(new Vector3(1.1f, 0f, 0f), new Vector3(0.12f, 0.7f, 0.06f), none, Palette.WheatGold);   // la franja del extremo libre
                     break;
 
                 case "part_butterfly":   // alas a los lados (x), mira hacia +z

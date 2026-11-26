@@ -50,11 +50,11 @@ namespace FarmIdle.EditorTools
             Phase1SceneBuilder.EnsureFolder(VfxMeshesFolder);
             Phase1SceneBuilder.EnsureFolder(VfxPrefabsFolder);
 
-            Phase3SceneBuilder.SaveMesh(BuildPad().ToMesh("SM_SellPad"), PadMeshPath);
-            Phase3SceneBuilder.SaveMesh(BuildStand().ToMesh("SM_SellStand"), StandMeshPath);
+            Phase3SceneBuilder.SaveMesh(MarketMeshes.BuildPad().ToMesh("SM_SellPad"), PadMeshPath);
+            Phase3SceneBuilder.SaveMesh(MarketMeshes.BuildStand().ToMesh("SM_SellStand"), StandMeshPath);
             for (int level = 0; level < TruckLevels; level++)
             {
-                Phase3SceneBuilder.SaveMesh(BuildTruck(level).ToMesh(level == 0 ? "SM_SellTruck" : "SM_SellTruck_" + level), TruckMeshPathFor(level));
+                Phase3SceneBuilder.SaveMesh(MarketMeshes.BuildTruck(level).ToMesh(level == 0 ? "SM_SellTruck" : "SM_SellTruck_" + level), TruckMeshPathFor(level));
             }
             Phase3SceneBuilder.SaveMesh(BuildCrate().ToMesh("SM_SellCrate"), CrateMeshPath);
             Phase3SceneBuilder.SaveMesh(BuildCoin().ToMesh("SM_Coin"), CoinMeshPath);
@@ -62,6 +62,7 @@ namespace FarmIdle.EditorTools
             CreateHarvestPopupPrefab();
             CreateChipPrefab("Chip_Leaf", Palette.LeafLight, VfxMeshesFolder + "/SM_ChipLeaf.asset", ChipLeafPrefabPath);
             CreateChipPrefab("Chip_Gold", Palette.WheatGold, VfxMeshesFolder + "/SM_ChipGold.asset", ChipGoldPrefabPath);
+            RingBuilder.CreateAssets();   // V-08
 
             SaveConfigDefaults();
             AssetDatabase.SaveAssets();
@@ -163,87 +164,6 @@ namespace FarmIdle.EditorTools
 
         // ---------- Mallas ----------
 
-        // Plataforma baja con borde de madera, piso claro y una moneda dorada grande en el medio: se lee como "acá se
-        // vende" desde la cámara del juego.
-        private static PaletteMeshBuilder BuildPad()
-        {
-            var mesh = new PaletteMeshBuilder();
-            const float frame = 0.12f;
-
-            mesh.AddBox(new Vector3(0f, frame * 0.5f, 0f), new Vector3(PadSize, frame, PadSize), Quaternion.identity, Palette.Wood);
-            mesh.AddBox(new Vector3(0f, PadTop * 0.5f, 0f), new Vector3(PadSize - 0.3f, PadTop, PadSize - 0.3f), Quaternion.identity, Palette.Cream);
-
-            // La moneda del piso: aro oscuro y cara clara, apenas sobre la superficie.
-            mesh.AddCylinder(new Vector3(0f, PadTop + 0.01f, 0f), 0.95f, 0.02f, 16, Quaternion.identity, Palette.WheatStraw);
-            mesh.AddCylinder(new Vector3(0f, PadTop + 0.02f, 0f), 0.78f, 0.02f, 16, Quaternion.identity, Palette.WheatGold);
-            return mesh;
-        }
-
-        // El puesto de verduras: mostrador de madera con tres cajones de producto, techo de toldo a rayas rojas y crema que baja hacia
-        // el frente, fondo de tablas y un cartel con la moneda arriba. Mide 2 de ancho (X) por 1,2 de fondo; el frente mira a +Z
-        // (la escena lo gira para que mire a la cámara). Origen en el suelo, al centro.
-        private static PaletteMeshBuilder BuildStand()
-        {
-            var mesh = new PaletteMeshBuilder();
-
-            foreach (float x in new[] { -0.95f, 0.95f })
-            {
-                mesh.AddStanding(new Vector3(x, 0f, -0.5f), new Vector3(0.1f, 2.1f, 0.1f), Quaternion.identity, Palette.Wood);
-                mesh.AddStanding(new Vector3(x, 0f, 0.55f), new Vector3(0.1f, 1.8f, 0.1f), Quaternion.identity, Palette.Wood);
-            }
-
-            mesh.AddBox(new Vector3(0f, 1.3f, -0.55f), new Vector3(2f, 1.4f, 0.05f), Quaternion.identity, Palette.SoilLight);   // fondo
-            mesh.AddBox(new Vector3(0f, 0.45f, 0.2f), new Vector3(1.9f, 0.9f, 0.5f), Quaternion.identity, Palette.Wood);       // mostrador
-            mesh.AddBox(new Vector3(0f, 0.935f, 0.2f), new Vector3(2f, 0.07f, 0.6f), Quaternion.identity, Palette.Cream);
-
-            // Cajones con producto en el piso, delante del mostrador (desde la cámara, que mira en picada, el toldo taparía los del mostrador):
-            // tomates, zanahorias y repollos.
-            const float crateTop = 0.3f;
-            const float crateZ = 1.15f;
-            float[] crateX = { -0.62f, 0f, 0.62f };
-            foreach (float x in crateX)
-            {
-                mesh.AddBox(new Vector3(x, 0.15f, crateZ), new Vector3(0.55f, 0.3f, 0.46f), Quaternion.identity, Palette.SoilLight);
-            }
-
-            foreach (Vector2 t in new[] { new Vector2(-0.13f, -0.09f), new Vector2(0.13f, -0.09f), new Vector2(-0.13f, 0.1f), new Vector2(0.13f, 0.1f) })
-            {
-                mesh.AddSphere(new Vector3(crateX[0] + t.x, crateTop + 0.04f, crateZ + t.y), 0.1f, Palette.TomatoRed);
-            }
-
-            foreach (Vector2 c in new[] { new Vector2(-0.15f, -0.08f), new Vector2(0.02f, 0.1f), new Vector2(0.16f, -0.05f), new Vector2(-0.05f, 0.0f) })
-            {
-                var basePoint = new Vector3(crateX[1] + c.x, crateTop - 0.02f, crateZ + c.y);
-                mesh.AddCone(basePoint, 0.055f, basePoint + new Vector3(c.x * 0.5f, 0.3f, c.y * 0.5f), 6, Palette.CarrotOrange);
-                mesh.AddBox(basePoint + new Vector3(c.x * 0.5f, 0.3f, c.y * 0.5f), new Vector3(0.1f, 0.06f, 0.1f), Quaternion.identity, Palette.LeafLight);   // hojitas
-            }
-
-            mesh.AddSphere(new Vector3(crateX[2] - 0.1f, crateTop + 0.08f, crateZ), 0.15f, Palette.LeafLight);
-            mesh.AddSphere(new Vector3(crateX[2] + 0.12f, crateTop + 0.07f, crateZ - 0.08f), 0.14f, Palette.LeafDark);
-            mesh.AddSphere(new Vector3(crateX[2] + 0.05f, crateTop + 0.06f, crateZ + 0.1f), 0.12f, Palette.LeafLight);
-
-            // Sobre el mostrador, una canasta de frutas a la vista (chica, para que el toldo no la tape del todo).
-            mesh.AddBox(new Vector3(0.55f, 1.0f, 0.4f), new Vector3(0.5f, 0.12f, 0.3f), Quaternion.identity, Palette.SoilLight);
-            mesh.AddSphere(new Vector3(0.47f, 1.12f, 0.4f), 0.1f, Palette.CarrotOrange);
-            mesh.AddSphere(new Vector3(0.65f, 1.12f, 0.4f), 0.1f, Palette.CarrotOrange);
-
-            // Toldo: seis franjas inclinadas (el frente más bajo) y el volado que cuelga adelante.
-            float[] stripeX = { -0.925f, -0.555f, -0.185f, 0.185f, 0.555f, 0.925f };
-            for (int i = 0; i < stripeX.Length; i++)
-            {
-                int color = i % 2 == 0 ? Palette.TomatoRed : Palette.Cream;
-                mesh.AddBox(new Vector3(stripeX[i], 1.93f, 0.12f), new Vector3(0.37f, 0.06f, 1.35f), Quaternion.Euler(16f, 0f, 0f), color);
-                mesh.AddBox(new Vector3(stripeX[i], 1.64f, 0.78f), new Vector3(0.37f, 0.2f, 0.04f), Quaternion.identity, color);
-            }
-
-            // Cartel con la moneda, sobre el toldo y mirando al frente.
-            mesh.AddStanding(new Vector3(0f, 1.95f, -0.5f), new Vector3(0.08f, 0.3f, 0.08f), Quaternion.identity, Palette.Wood);
-            Quaternion faceFront = Quaternion.Euler(90f, 0f, 0f);
-            mesh.AddCylinder(new Vector3(0f, 2.4f, -0.5f), 0.34f, 0.07f, 16, faceFront, Palette.WheatStraw);
-            mesh.AddCylinder(new Vector3(0f, 2.4f, -0.47f), 0.27f, 0.07f, 16, faceFront, Palette.WheatGold);
-            return mesh;
-        }
-
         // El camión de reparto: cabina azul con ventanas y techo claro, capó, caja de madera abierta (para ver los cajones desde la cámara)
         // y ruedas. Mide 1,3 de ancho (X) por 3,9 de largo; la cabina mira a +Z (lejos de la cámara). Origen en el suelo, al centro.
         // El camión de fábrica es el nivel 0; cada mejora comprada en el pad del camión (TruckManager) es un nivel más y cambia de modelo:
@@ -253,85 +173,6 @@ namespace FarmIdle.EditorTools
         internal static string TruckMeshPathFor(int level)
         {
             return level <= 0 ? TruckMeshPath : TruckMeshPath.Replace(".asset", "_" + level + ".asset");
-        }
-
-        private static PaletteMeshBuilder BuildTruck(int level)
-        {
-            var mesh = new PaletteMeshBuilder();
-            Quaternion axisX = Quaternion.Euler(0f, 0f, 90f);
-
-            int cab = level == 1 ? Palette.TomatoRed : (level == 2 ? Palette.LeafDark : (level >= 3 ? Palette.WheatGold : Palette.Water));
-            int hub = level >= 3 ? Palette.WheatGold : Palette.Cream;
-
-            mesh.AddBox(new Vector3(0f, 0.38f, 0f), new Vector3(1.1f, 0.16f, 3.9f), Quaternion.identity, Palette.SoilDark);   // chasis
-
-            foreach (float x in new[] { -0.6f, 0.6f })
-            {
-                foreach (float z in new[] { 1.1f, -1.05f })
-                {
-                    mesh.AddCylinder(new Vector3(x, 0.3f, z), 0.3f, 0.22f, 12, axisX, Palette.SoilDark);
-                    mesh.AddCylinder(new Vector3(x + Mathf.Sign(x) * 0.02f, 0.3f, z), 0.14f, 0.22f, 8, axisX, hub);
-                }
-            }
-
-            // Caja: piso, costados, pared contra la cabina y una compuerta baja atrás.
-            mesh.AddBox(new Vector3(0f, 0.52f, -0.8f), new Vector3(1.3f, 0.1f, 2.2f), Quaternion.identity, Palette.Wood);
-            mesh.AddBox(new Vector3(-0.61f, 0.77f, -0.8f), new Vector3(0.08f, 0.4f, 2.2f), Quaternion.identity, Palette.Wood);
-            mesh.AddBox(new Vector3(0.61f, 0.77f, -0.8f), new Vector3(0.08f, 0.4f, 2.2f), Quaternion.identity, Palette.Wood);
-            mesh.AddBox(new Vector3(0f, 0.77f, 0.26f), new Vector3(1.3f, 0.4f, 0.08f), Quaternion.identity, Palette.Wood);
-            mesh.AddBox(new Vector3(0f, 0.64f, -1.9f), new Vector3(1.3f, 0.16f, 0.08f), Quaternion.identity, Palette.Wood);
-            mesh.AddBox(new Vector3(0f, 0.42f, -1.98f), new Vector3(1.2f, 0.12f, 0.1f), Quaternion.identity, Palette.Stone);   // paragolpes
-
-            // Cabina y capó.
-            mesh.AddBox(new Vector3(0f, 1f, 0.95f), new Vector3(1.25f, 0.95f, 0.95f), Quaternion.identity, cab);
-            mesh.AddBox(new Vector3(0f, 1.5f, 0.95f), new Vector3(1.32f, 0.07f, 1.05f), Quaternion.identity, Palette.Cream);
-            mesh.AddBox(new Vector3(-0.63f, 1.2f, 0.95f), new Vector3(0.04f, 0.34f, 0.6f), Quaternion.identity, Palette.Cream);
-            mesh.AddBox(new Vector3(0.63f, 1.2f, 0.95f), new Vector3(0.04f, 0.34f, 0.6f), Quaternion.identity, Palette.Cream);
-            mesh.AddBox(new Vector3(0f, 1.2f, 0.47f), new Vector3(0.8f, 0.3f, 0.04f), Quaternion.identity, Palette.Cream);
-            mesh.AddBox(new Vector3(0f, 0.8f, 1.7f), new Vector3(1.2f, 0.5f, 0.55f), Quaternion.identity, cab);
-
-            if (level >= 1)
-            {
-                // Franja clara a lo largo de la caja y faros delanteros.
-                foreach (float x in new[] { -0.66f, 0.66f })
-                {
-                    mesh.AddBox(new Vector3(x, 0.8f, -0.8f), new Vector3(0.03f, 0.1f, 2.2f), Quaternion.identity, Palette.Cream);
-                }
-
-                foreach (float x in new[] { -0.38f, 0.38f })
-                {
-                    mesh.AddBox(new Vector3(x, 0.84f, 1.99f), new Vector3(0.22f, 0.16f, 0.04f), Quaternion.identity, Palette.WheatGold);
-                }
-            }
-
-            if (level >= 2)
-            {
-                // Toldo de lona sobre la caja: cuatro postes y un techo apenas inclinado.
-                foreach (float x in new[] { -0.61f, 0.61f })
-                {
-                    foreach (float z in new[] { -1.82f, 0.2f })
-                    {
-                        mesh.AddStanding(new Vector3(x, 0.97f, z), new Vector3(0.06f, 0.6f, 0.06f), Quaternion.identity, Palette.Wood);
-                    }
-                }
-
-                mesh.AddBox(new Vector3(0f, 1.6f, -0.8f), new Vector3(1.5f, 0.05f, 2.4f), Quaternion.Euler(3f, 0f, 0f), Palette.WheatStraw);
-                mesh.AddBox(new Vector3(0f, 1.6f, -2.0f), new Vector3(1.5f, 0.12f, 0.06f), Quaternion.identity, Palette.TomatoRed);
-            }
-
-            if (level >= 3)
-            {
-                // Baliza en el techo de la cabina, dos escapes cromados detrás y paragolpes dorado.
-                mesh.AddCylinder(new Vector3(0f, 1.62f, 0.95f), 0.14f, 0.12f, 10, Quaternion.identity, Palette.TomatoRed);
-                foreach (float x in new[] { -0.5f, 0.5f })
-                {
-                    mesh.AddStanding(new Vector3(x, 1.0f, 0.38f), new Vector3(0.07f, 0.9f, 0.07f), Quaternion.identity, Palette.Stone);
-                }
-
-                mesh.AddBox(new Vector3(0f, 0.42f, -1.98f), new Vector3(1.24f, 0.14f, 0.12f), Quaternion.identity, Palette.WheatGold);
-            }
-
-            return mesh;
         }
 
         // Un cajón de la caja del camión: madera con tomates y un repollo arriba. Origen en el fondo, al centro.

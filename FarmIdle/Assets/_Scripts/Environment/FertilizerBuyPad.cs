@@ -66,7 +66,7 @@ namespace FarmIdle
         protected override string BuildText()
         {
             _text.Clear();
-            _text.Append("<size=60%>").Append(Loc.Get("pad.buy_fertilizer")).Append("</size>\n");
+            _text.Append("<size=70%>").Append(Loc.Get("pad.buy_fertilizer")).Append("</size>\n");
 
             if (_fertilizer == null || _economy == null)
             {
@@ -74,16 +74,16 @@ namespace FarmIdle
             }
             else if (_fertilizer.AtBuyLimit)
             {
-                _text.Append("<color=#DCDCC8>").Append(Loc.Get("pad.full")).Append(' ').Append(_fertilizer.Stock).Append('/').Append(_fertilizer.BuyMaxStock).Append("</color>");
+                _text.Append("<color=#F0F0E0>").Append(Loc.Get("pad.full")).Append(' ').Append(_fertilizer.Stock).Append('/').Append(_fertilizer.BuyMaxStock).Append("</color>");
             }
             else if (_fertilizer.BuyCooldownRemaining > 0f)
             {
-                _text.Append("<color=#DCDCC8>").Append(Loc.Get("pad.wait")).Append(' ').Append(Mathf.CeilToInt(_fertilizer.BuyCooldownRemaining)).Append(" s</color>");
+                _text.Append("<color=#F0F0E0>").Append(Loc.Get("pad.wait")).Append(' ').Append(Mathf.CeilToInt(_fertilizer.BuyCooldownRemaining)).Append(" s</color>");
             }
             else
             {
-                _text.Append(_economy.CanAfford(_fertilizer.Price) ? "<color=#FFFFFF>" : "<color=#DCDCC8>").Append(_fertilizer.Price).Append("</color>");
-                _text.Append("\n<size=50%>").Append(Loc.Get("pad.you_have")).Append(' ').Append(_fertilizer.Stock).Append('/').Append(_fertilizer.MaxStock).Append("</size>");
+                _text.Append(_economy.CanAfford(_fertilizer.Price) ? "<color=#FFFFFF>" : "<color=#F0F0E0>").Append(_fertilizer.Price).Append("</color>");
+                _text.Append("\n<size=60%>").Append(Loc.Get("pad.you_have")).Append(' ').Append(_fertilizer.Stock).Append('/').Append(_fertilizer.MaxStock).Append("</size>");
             }
 
             return _text.ToString();

@@ -194,7 +194,18 @@ namespace FarmIdle
             PortalManager portal = AddService<PortalManager>(root.transform);
             portal.Initialize();
 
-            Debug.Log("[FarmIdle] Servicios listos: GameManager, PoolManager, EconomyManager, PlotCensus, BackpackManager, ProgressionManager, BuffManager, FertilizerManager, PrestigeManager, OfflineManager, MissionManager, AchievementManager, DailyRewardManager, DecorationManager, HelperManager, SkinManager, OrdersManager, DailyCropManager, TruckManager, PlotStateManager, SettingsManager, TutorialManager, SaveManager, AdsManager, OfferManager, AudioManager, HapticsManager, AnalyticsManager, PortalManager.");
+            // Cuida la fluidez en celulares lentos (baja la resolución y después los FPS); no hace nada en el Editor.
+            AddService<AdaptiveQuality>(root.transform);
+
+            Debug.Log("[FarmIdle] Servicios listos: " + ServiceNames(root.transform) + ".");
+        }
+
+        // Los servicios creados, en orden de arranque: son los hijos de [Services], nombrados por AddService.
+        private static string ServiceNames(Transform root)
+        {
+            var names = new string[root.childCount];
+            for (int i = 0; i < names.Length; i++) names[i] = root.GetChild(i).name;
+            return string.Join(", ", names);
         }
 
         private static T AddService<T>(Transform parent) where T : Component

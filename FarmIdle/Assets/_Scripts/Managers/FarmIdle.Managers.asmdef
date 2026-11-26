@@ -3,7 +3,8 @@
     "rootNamespace": "FarmIdle",
     "references": [
         "FarmIdle.Core",
-        "FarmIdle.Data"
+        "FarmIdle.Data",
+        "Unity.RenderPipelines.Universal.Runtime"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

@@ -111,7 +111,7 @@ Pasos para los cambios que más se repiten: qué tocar, qué regenerar, qué pru
 
 ## 9. Servicio nuevo — Leída
 
-**Tocás:** `Bootstrapper.CreateServices` en su lugar del orden (hoy 25; `AnalyticsManager` y `PortalManager` van últimos porque escuchan a los demás) y la lista de nombres de `TheGame_BootsWithTheNewServices_InOrder...`.
+**Tocás:** `Bootstrapper.CreateServices` en su lugar del orden (`AnalyticsManager`, `PortalManager` y `AdaptiveQuality` van al final: las dos primeras escuchan a los demás) y la lista de nombres de `TheGame_BootsWithTheNewServices_InOrder...`.
 **Reglas:** el servicio va en `Managers` (o detrás de una interfaz de `Core` si es un SDK o una plataforma: nunca el SDK suelto en el juego); UI y gameplay no se conocen, se hablan por eventos.
 **Te cuidan:** `ArchitectureTests` (grafo de capas), la prueba de arranque.
 **Ojo:** si un servicio nace después del guardado y necesita enganchar a otro (como `AdsManager` con los logros), se engancha con un `Bind...()` posterior.

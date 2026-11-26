@@ -152,12 +152,12 @@ namespace FarmIdle
 
             if (_progression.IsMaxed(perk))
             {
-                _text.Append("<size=60%>").Append(Loc.Get("pad.max")).Append(" (").Append(picks).Append('/').Append(perk.MaxPicks).Append(")</size>");
+                _text.Append("<size=70%>").Append(Loc.Get("pad.max")).Append(" (").Append(picks).Append('/').Append(perk.MaxPicks).Append(")</size>");
             }
             else
             {
-                _text.Append("<size=60%>").Append(perk.DescribePick()).Append(" (").Append(picks).Append('/').Append(perk.MaxPicks).Append(")</size>").Append(newLine);
-                _text.Append(points > 0 ? "<color=#FFFFFF>" : "<color=#DCDCC8>").Append(Loc.Get("pad.points")).Append(' ').Append(points).Append("</color>");
+                _text.Append("<size=70%>").Append(perk.DescribePick()).Append(" (").Append(picks).Append('/').Append(perk.MaxPicks).Append(")</size>").Append(newLine);
+                _text.Append(points > 0 ? "<color=#FFFFFF>" : "<color=#F0F0E0>").Append(Loc.Get("pad.points")).Append(' ').Append(points).Append("</color>");
             }
 
             label.text = _text.ToString();   // una cadena corta por cambio (unas decenas por partida): no pesa

@@ -64,7 +64,7 @@ namespace FarmIdle
         protected override string BuildText()
         {
             _text.Clear();
-            _text.Append("<size=60%>").Append(Loc.Get("pad.skins")).Append("</size>\n");
+            _text.Append("<size=70%>").Append(Loc.Get("pad.skins")).Append("</size>\n");
 
             if (_skins == null || _economy == null)
             {
@@ -74,18 +74,18 @@ namespace FarmIdle
 
             if (_skins.AllOwned)
             {
-                _text.Append("<color=#DCDCC8>").Append(Loc.Get("pad.skins_all")).Append("</color>");
+                _text.Append("<color=#F0F0E0>").Append(Loc.Get("pad.skins_all")).Append("</color>");
             }
             else
             {
-                _text.Append("<size=50%>").Append(_skins.Next.DisplayName).Append("</size>\n");
-                _text.Append(_economy.CanAfford(_skins.NextCost) ? "<color=#FFFFFF>" : "<color=#DCDCC8>").Append(_skins.NextCost).Append("</color>");
+                _text.Append("<size=60%>").Append(_skins.Next.DisplayName).Append("</size>\n");
+                _text.Append(_economy.CanAfford(_skins.NextCost) ? "<color=#FFFFFF>" : "<color=#F0F0E0>").Append(_skins.NextCost).Append("</color>");
             }
 
             if (_skins.Owned > 0)
             {
                 SkinData equipped = _skins.EquippedSkin;
-                _text.Append("\n<size=50%>").Append(Loc.Get("pad.skins_wearing")).Append(' ').Append(equipped != null ? equipped.DisplayName : Loc.Get("pad.skins_default")).Append("</size>");
+                _text.Append("\n<size=60%>").Append(Loc.Get("pad.skins_wearing")).Append(' ').Append(equipped != null ? equipped.DisplayName : Loc.Get("pad.skins_default")).Append("</size>");
             }
 
             return _text.ToString();

@@ -34,6 +34,7 @@ settings.close,Cerrar,Close
 hud.level_short,Nv,Lv
 hud.xp,XP,XP
 hud.level_up,¡Nivel {0}!,Level {0}!
+hud.bonus_point,¡Punto extra!,Bonus point!
 hud.points_one,{0} punto: ¡mejorá un atributo en la plaza!,{0} point: upgrade an attribute at the plaza!
 hud.points_many,{0} puntos: ¡mejorá un atributo en la plaza!,{0} points: upgrade an attribute at the plaza!
 hud.fertilizer,Fertilizante,Fertilizer

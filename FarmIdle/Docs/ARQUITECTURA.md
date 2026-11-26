@@ -1,6 +1,6 @@
 # Arquitectura de Farm Idle (mapa de 5 minutos)
 
-Roadmap AR-01. Releído contra el código el 2026-10-29. Si algo de acá no coincide con el código, manda el código: corregí este archivo en la misma tarea.
+Roadmap AR-01. Capas, arranque, guardado y builders releídos contra el código el 2026-11-26. Si algo de acá no coincide con el código, manda el código: corregí este archivo en la misma tarea.
 
 ## 1. Capas (una `.asmdef` por capa)
 
@@ -12,14 +12,14 @@ Core  Data            <- no referencian a nadie
 Environment  Player  UI   <- Core, Data, Managers. NO se ven entre sí.
          \    |    /
           Editor          <- todo (solo Editor: builders de escenas, release)
-Tests: EditMode (38 archivos) y PlayMode (43)
+Tests: EditMode y PlayMode (en Assets/_Tests)
 ```
 
 | Capa | Qué vive ahí |
 |---|---|
 | **Core** | Tipos e interfaces compartidos: `GameState`, `PlotState`, `IActor`, `IInteractable`, `IProductionSource`, `IFertilizable`, `ITutorialTarget`, `SceneNames`. |
 | **Data** | ScriptableObjects de solo lectura (`GameConfig`, `CropData`, `ZoneData`, `UpgradeData`, `PerkData`, `RewardData`, `MissionData`, `AchievementData`, `AudioBank`, `AdMobConfig`) y `Loc` (texto localizado). |
-| **Managers** | El estado y las reglas: servicios (`EconomyManager`, `ProgressionManager`, `AdsManager`...), guardado, anuncios, analítica. Es la capa más grande (72 archivos), en subcarpetas por dominio (sin cambiar namespace): `Economy/` (billetera, mochila, precios), `Progress/` (nivel, prestigio, misiones, logros, login diario, tutorial, offline), `Rewards/` (anuncios, ofertas, Turbo, fertilizante, consentimiento, portal), `Save/` (guardado y almacenes), `Audio/` (sonido, vibración, ajustes) y, sueltos en la raíz, arranque, pool, censo de parcelas y analítica. Las pruebas buscan los archivos por nombre, no por carpeta. |
+| **Managers** | El estado y las reglas: servicios (`EconomyManager`, `ProgressionManager`, `AdsManager`...), guardado, anuncios, analítica. Es la capa con más archivos, en subcarpetas por dominio (sin cambiar namespace): `Economy/` (billetera, mochila, precios), `Progress/` (nivel, prestigio, misiones, logros, login diario, tutorial, offline), `Rewards/` (anuncios, ofertas, Turbo, fertilizante, consentimiento, portal), `Save/` (guardado y almacenes), `Audio/` (sonido, vibración, ajustes), `Quality/` (calidad adaptativa) y, sueltos en la raíz, arranque, pool, censo de parcelas y analítica. Las pruebas buscan los archivos por nombre, no por carpeta. |
 | **Environment** | Lo que está en el mundo: parcelas, pads, zonas, camión de venta. |
 | **Player** | El jugador: movimiento, entrada, mochila visible, efectos del Turbo. |
 | **UI** | HUD y paneles (ajustes, misiones, logros, premio diario, offline, depuración). |
@@ -37,13 +37,13 @@ Tests: EditMode (38 archivos) y PlayMode (43)
 
 La escena **Bootstrap** crea los servicios **en orden explícito** bajo `[Services]` (persistente). Cada servicio solo puede depender de los que están arriba:
 
-`GameManager, PoolManager, EconomyManager, PlotCensus, BackpackManager, ProgressionManager, BuffManager, FertilizerManager, PrestigeManager, OfflineManager, MissionManager, AchievementManager, DailyRewardManager, DecorationManager, HelperManager, SkinManager, OrdersManager, SettingsManager, TutorialManager, SaveManager` (registra las 16 secciones y **carga la partida acá, una sola vez**), `AdsManager, OfferManager, AudioManager, HapticsManager, AnalyticsManager, PortalManager`.
+`GameManager, PoolManager, EconomyManager, PlotCensus, BackpackManager, ProgressionManager, BuffManager, FertilizerManager, PrestigeManager, OfflineManager, MissionManager, AchievementManager, DailyRewardManager, DecorationManager, HelperManager, SkinManager, OrdersManager, DailyCropManager, TruckManager, PlotStateManager, SettingsManager, TutorialManager, SaveManager` (registra las 18 secciones y **carga la partida acá, una sola vez**), `AdsManager, OfferManager, AudioManager, HapticsManager, AnalyticsManager, PortalManager, AdaptiveQuality`.
 
-Después carga `MainLevel`, pasa a `Ready` y descarga Bootstrap. El orden y la cantidad de secciones guardables (12) los vigila `RewardsIntegrationTests.TheGame_BootsWithTheNewServices_InOrder_AndTheRewardsAreLinked`.
+Después carga `MainLevel`, pasa a `Ready` y descarga Bootstrap. El orden y la cantidad de secciones guardables los vigila `RewardsIntegrationTests.TheGame_BootsWithTheNewServices_InOrder_AndTheRewardsAreLinked`. El log "Servicios listos" se arma solo con los hijos de `[Services]`.
 
 ## 4. Datos y textos
 
-- Los datos son ScriptableObjects en `Assets/ScriptableObjects/{Achievements,Audio,Config,Missions,Perks,Plants,Rewards,Upgrades,Zones}`; `GameConfig` es la raíz (listas y números de balance). Los builders **no pisan** datos existentes: los números nuevos para assets viejos van por un `ApplyBalance`.
+- Los datos son ScriptableObjects en `Assets/ScriptableObjects/{Achievements,Audio,Config,Missions,Perks,Plants,Rewards,Upgrades,Zones}`; `GameConfig` es la raíz (listas y números de balance): es una sola clase y un solo asset, partida por tema en `GameConfig.cs` (mochila, guardado, audio, rendimiento) y `GameConfig.{Economy,Progression,Goals,Farm,Rewards}.cs`. Los builders **no pisan** datos existentes: los números nuevos para assets viejos van por un `ApplyBalance`.
 - Todo texto visible va en `Assets/Resources/Localization.csv` (clave, es, en) y se usa con `Loc.Get("clave")`. Una prueba falla si queda texto escrito a mano.
 
 ## 5. Guardado
@@ -55,7 +55,8 @@ Después carga `MainLevel`, pasa a `Ready` y descarga Bootstrap. El orden y la c
 ## 6. Escenas, builders y release
 
 - Solo hay dos escenas, **Bootstrap** y **MainLevel**, y se generan con `Phase2SceneBuilder.BuildAll` (que llama a las demás piezas `PhaseNSceneBuilder`). **No se editan a mano**: se cambia el builder y se regenera.
-- Los builders se llaman por fase (`Phase1` a `Phase12`, menos la 6) porque así nacieron; es deuda conocida y AR-05 los reordena por responsabilidad, una tanda por vez. **Ya reordenado (tanda 1):** la Fase 6 son `ProgressionData` (tablas y datos de zonas y mejoras, `ApplyBalance`), `PlazaBuilder` (medidas, sectores, vallas y pads de mejora), `ZoneBuilder` (terreno cerrado, portón y campo de cada zona) y `PadBuilder` (lo común de todos los pads: medidas, barra de pago, objeto y cableado). Cada uno tiene `CreateAssets` (lo llama `BuildAll`) y, si toca la escena, `Build`.
+- Casi todos los builders se llaman por fase (`Phase1` a `Phase12`, menos la 6) porque así nacieron. Qué tiene cada uno: **1** base del mundo y utilidades (carpetas, materiales); **2** orquestador `BuildAll`, datos base y panel de depuración; **3** paleta, mallas, plantas y campo; **4** productos apilados y mochila; **5** venta, moneda y efectos de cosecha; **7** perks, cultivos y barra de nivel; **8** recompensas, fertilizante, oferta, HUD de buffs y capa de anuncio; **9** audio, íconos y flechas de la guía; **10** misiones; **11** logros; **12** premio diario.
+- AR-05 (ordenarlos por responsabilidad) se cerró parcial el 2026-10-31. **Ya reordenado:** la Fase 6 son `ProgressionData` (tablas y datos de zonas y mejoras, `ApplyBalance`), `PlazaBuilder` (medidas, sectores, vallas y pads de mejora), `ZoneBuilder` (terreno cerrado, portón y campo de cada zona) y `PadBuilder` (lo común de todos los pads: medidas, barra de pago, objeto y cableado). Cada uno tiene `CreateAssets` (lo llama `BuildAll`) y, si toca la escena, `Build`.
 - Release: `ReleaseBuilder` (menú FarmIdle > Release: APK + AAB, Web, y la variante `Web-CrazyGames` que arma `PortalPackager`).
 
 ## 7. Qué vigila cada regla

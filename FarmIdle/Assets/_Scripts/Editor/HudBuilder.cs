@@ -125,6 +125,7 @@ namespace FarmIdle.EditorTools
             // La flecha del borde de la pantalla, un poco más chica que el ícono, en dorado con borde oscuro.
             RectTransform arrowHolder = EditorUi.CreateRect("TutorialArrow", hud);
             EditorUi.Stretch(arrowHolder);
+            arrowHolder.gameObject.AddComponent<Canvas>();   // Canvas anidado: la flecha se mueve todos los cuadros y así no vuelve a armar el resto del HUD
             Image arrow = EditorUi.CreateImage("Arrow", arrowHolder, arrowSprite, new Color(1f, 0.82f, 0.22f), false);
             EditorUi.Anchor(arrow.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(120f, 120f));
             var outline = arrow.gameObject.AddComponent<Outline>();
@@ -185,6 +186,31 @@ namespace FarmIdle.EditorTools
             EditorUi.Wire(flashView, ("image", flash));
         }
 
+        // Columna izquierda: Misiones, Nueva temporada y Semillas, de arriba a abajo. Los apagados no dejan hueco (LeftButtonColumn).
+        // Se arma después de que existan los tres botones; las posiciones de cada builder son solo el punto de partida.
+        internal static void BuildLeftColumn(RectTransform hud)
+        {
+            string[] names = { "MissionButton", "SeasonButton", "ShopButton" };
+            var buttons = new RectTransform[names.Length];
+            foreach (UnityEngine.UI.Button button in hud.GetComponentsInChildren<UnityEngine.UI.Button>(true))
+            {
+                int index = System.Array.IndexOf(names, button.name);
+                if (index >= 0) buttons[index] = (RectTransform)button.transform;
+            }
+
+            for (int i = 0; i < buttons.Length; i++)
+            {
+                if (buttons[i] == null) throw new System.InvalidOperationException("Falta el botón " + names[i] + " para la columna izquierda.");
+            }
+
+            var column = hud.gameObject.AddComponent<LeftButtonColumn>();
+            var serialized = new SerializedObject(column);
+            SerializedProperty list = serialized.FindProperty("buttons");
+            list.arraySize = buttons.Length;
+            for (int i = 0; i < buttons.Length; i++) list.GetArrayElementAtIndex(i).objectReferenceValue = buttons[i];
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
         // F-03: el botón "¡Nueva temporada!" (a la izquierda, bajo la barra de nivel; apagado hasta que no quede nada por comprar) y su
         // tarjeta de confirmación, que cuelga del Canvas para tapar toda la pantalla igual que la de ajustes.
         private static void BuildSeasonHud(RectTransform hud, Transform canvas)
@@ -195,7 +221,7 @@ namespace FarmIdle.EditorTools
             Button open = EditorUi.CreateButton("SeasonButton", holder, "@season.button", UiTheme.Primary, out TextMeshProUGUI openLabel);
             openLabel.fontSize = 44f;
             openLabel.color = UiTheme.OnPrimary;
-            EditorUi.Anchor((RectTransform)open.transform, new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(20f, -420f), new Vector2(560f, 110f));
+            EditorUi.Anchor((RectTransform)open.transform, new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(20f, -390f), new Vector2(560f, 110f));   // bajo "Misiones" (y -250, alto 84)
             open.gameObject.SetActive(false);
 
             Image backdrop = EditorUi.CreatePanel("SeasonBackdrop", canvas, UiTheme.Backdrop, true);
@@ -242,7 +268,7 @@ namespace FarmIdle.EditorTools
             Button open = EditorUi.CreateButton("ShopButton", holder, "@shop.button", new Color(0.55f, 0.78f, 0.25f), out TextMeshProUGUI openLabel);
             openLabel.fontSize = 44f;
             openLabel.color = new Color(0.10f, 0.20f, 0.03f);
-            EditorUi.Anchor((RectTransform)open.transform, new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(20f, -545f), new Vector2(560f, 110f));
+            EditorUi.Anchor((RectTransform)open.transform, new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(20f, -515f), new Vector2(560f, 110f));   // bajo "Nueva temporada" (y -390, alto 110): ya no se pisan
             open.gameObject.SetActive(false);
 
             // Compacta (antes ocupaba casi toda la pantalla): fondo más suave, filas de 2 líneas y 6 filas en ~1/2 de la altura útil.
