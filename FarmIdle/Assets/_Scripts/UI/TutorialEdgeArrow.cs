@@ -44,6 +44,9 @@ namespace FarmIdle
 
         [SerializeField, Min(0f)] private float labelMargin = 30f;
 
+        [SerializeField, Min(0f), Tooltip("Franja de arriba (barra de nivel, monedas y botones) donde el cartel no entra, en unidades del Canvas.")]
+        private float labelTopInset = 400f;
+
         private TutorialManager _tutorial;
         private Camera _camera;
         private IGuidePoint _guide;
@@ -239,7 +242,7 @@ namespace FarmIdle
             Rect rect = area.rect;
             Vector2 half = labelRoot.rect.size * 0.5f;
             float minX = rect.xMin + half.x + labelMargin, maxX = rect.xMax - half.x - labelMargin;
-            float minY = rect.yMin + half.y + labelMargin, maxY = rect.yMax - half.y - labelMargin;
+            float minY = rect.yMin + half.y + labelMargin, maxY = rect.yMax - half.y - Mathf.Max(labelMargin, labelTopInset);
             position.x = minX <= maxX ? Mathf.Clamp(position.x, minX, maxX) : rect.center.x;
             position.y = minY <= maxY ? Mathf.Clamp(position.y, minY, maxY) : rect.center.y;
 

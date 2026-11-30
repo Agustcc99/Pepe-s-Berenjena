@@ -170,8 +170,8 @@ namespace FarmIdle.EditorTools
             ApplyWorldLabelStyle(label);
         }
 
-        // El material con borde que trae TextMeshPro: uno solo para todos los carteles del mundo.
-        internal const string OutlineMaterialPath = "Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF - Outline.mat";
+        // El material con borde de la fuente del juego (FontBuilder): uno solo para todos los carteles del mundo.
+        internal const string OutlineMaterialPath = FontBuilder.OutlineMaterialPath;
 
         // U-12 (contraste): los carteles del mundo flotan sobre pasto, arena de la plaza y madera. El amarillo clarito se perdía sobre
         // la arena (playtest 2026-11): ahora van en blanco puro con un borde grueso marrón casi negro, que se lee sobre cualquier fondo.
@@ -191,6 +191,7 @@ namespace FarmIdle.EditorTools
             material.SetFloat("_UnderlayOffsetY", -0.6f);
             material.SetFloat("_UnderlayDilate", 0.5f);
             material.SetFloat("_UnderlaySoftness", 0.25f);
+            ShaderUtilities.UpdateShaderRatios(material);
             EditorUtility.SetDirty(material);
 
             label.fontSharedMaterial = material;

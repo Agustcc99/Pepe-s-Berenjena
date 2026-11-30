@@ -24,6 +24,9 @@ namespace FarmIdle.EditorTools
         internal const float PlazaSouthZ = -30.8f;   // IN-04: -3,8 más al sur por la segunda fila de perks (antes -27)
         internal const float PlazaHalfWidth = 11.9f;   // F-17: una tercera columna (x ±10,3, pads de 2,6) a cada lado, con la valla pasando el borde del pad
         internal const float AvenueHalfWidth = 1.2f;   // la entrada tiene el mismo ancho que la avenida
+        // El cartel de la entrada: inclinado hacia la cámara (que mira a 55°) y algo adelantado para que el travesaño no lo tape.
+        private static Vector3 EntranceSignCenter => new Vector3(0f, 1.46f, PlazaNorthZ - 0.16f);
+        private static Quaternion EntranceSignTilt => Quaternion.Euler(35f, 0f, 0f);
         internal const float DoorWidth = 1.8f;
         internal const float DividerZ = -16.4f;        // el divisor entre las dos bandas (oeste y este)
         internal const float EastDividerZ = -25.8f;    // el divisor entre Puntos y Almacén (antes -22; Puntos tiene dos filas desde IN-04)
@@ -204,28 +207,32 @@ namespace FarmIdle.EditorTools
                 AddSectorSign(mesh, centerX, z, sector.Accent);
             }
 
-            // La entrada: dos postes altos con remate dorado, un travesaño con tornapuntas, dos faroles y un cartel de madera enmarcado.
+            // La entrada: dos postes altos con remate dorado, un travesaño que sobresale, un farol colgando de cada punta (por fuera: en el
+            // medio tapaban el texto) y un cartel de madera enmarcado, inclinado hacia la cámara.
             foreach (float x in new[] { -AvenueHalfWidth, AvenueHalfWidth })
             {
                 mesh.AddStanding(new Vector3(x, 0f, PlazaNorthZ), new Vector3(0.22f, 2.2f, 0.22f), Quaternion.identity, Palette.Wood);
                 mesh.AddBox(new Vector3(x, 2.3f, PlazaNorthZ), new Vector3(0.3f, 0.1f, 0.3f), Quaternion.identity, Palette.SoilLight);
                 mesh.AddSphere(new Vector3(x, 2.48f, PlazaNorthZ), 0.14f, Palette.WheatGold);
 
-                // Tornapunta: va del poste hacia adentro y sube hasta el travesaño.
-                float inward = x < 0f ? 1f : -1f;
-                mesh.AddBox(new Vector3(x + inward * 0.32f, 1.78f, PlazaNorthZ), new Vector3(0.1f, 0.75f, 0.1f), Quaternion.Euler(0f, 0f, inward * -45f), Palette.SoilLight);
-
-                // Farol colgando del travesaño, hacia el centro.
-                float lampX = x + inward * 0.95f;
+                // Farol colgando de la punta del travesaño, por fuera del poste.
+                float lampX = x + Mathf.Sign(x) * 0.4f;
                 mesh.AddBox(new Vector3(lampX, 1.9f, PlazaNorthZ), new Vector3(0.03f, 0.22f, 0.03f), Quaternion.identity, Palette.Wood);
                 mesh.AddBox(new Vector3(lampX, 1.68f, PlazaNorthZ), new Vector3(0.24f, 0.3f, 0.24f), Quaternion.identity, Palette.WheatGold);
                 mesh.AddCone(new Vector3(lampX, 1.83f, PlazaNorthZ), 0.2f, new Vector3(lampX, 2.0f, PlazaNorthZ), 4, Palette.TomatoRed);
             }
 
-            mesh.AddBox(new Vector3(0f, 2.1f, PlazaNorthZ), new Vector3(AvenueHalfWidth * 2f + 0.3f, 0.2f, 0.2f), Quaternion.identity, Palette.Wood);
-            mesh.AddBox(new Vector3(0f, 2.21f, PlazaNorthZ), new Vector3(AvenueHalfWidth * 2f + 0.3f, 0.03f, 0.12f), Quaternion.identity, Palette.WheatStraw);
-            mesh.AddBox(new Vector3(0f, 1.6f, PlazaNorthZ + 0.03f), new Vector3(1.7f, 1.0f, 0.06f), Quaternion.identity, Palette.Wood);
-            mesh.AddBox(new Vector3(0f, 1.6f, PlazaNorthZ), new Vector3(1.5f, 0.8f, 0.08f), Quaternion.identity, Palette.Cream);
+            mesh.AddBox(new Vector3(0f, 2.1f, PlazaNorthZ), new Vector3(AvenueHalfWidth * 2f + 1.1f, 0.2f, 0.2f), Quaternion.identity, Palette.Wood);
+            mesh.AddBox(new Vector3(0f, 2.21f, PlazaNorthZ), new Vector3(AvenueHalfWidth * 2f + 1.1f, 0.03f, 0.12f), Quaternion.identity, Palette.WheatStraw);
+            foreach (float x in new[] { -0.65f, 0.65f })   // las dos tiras de las que cuelga el cartel
+            {
+                mesh.AddBox(new Vector3(x, 1.9f, PlazaNorthZ + 0.04f), new Vector3(0.05f, 0.24f, 0.05f), Quaternion.identity, Palette.SoilDark);
+            }
+
+            Vector3 signCenter = EntranceSignCenter;
+            Quaternion signTilt = EntranceSignTilt;
+            mesh.AddBox(signCenter + signTilt * new Vector3(0f, 0f, 0.03f), new Vector3(2.04f, 0.92f, 0.06f), signTilt, Palette.Wood);
+            mesh.AddBox(signCenter, new Vector3(1.88f, 0.76f, 0.08f), signTilt, Palette.Cream);
             // IN-02: el tablón de la entrada anuncia el cultivo del día (DailyCropSign pone el texto; antes llevaba una moneda dorada).
             return mesh;
         }
@@ -351,7 +358,7 @@ namespace FarmIdle.EditorTools
 
             BuildPlazaWallColliders(plaza.transform);
             BuildPlazaSignLabels(plaza.transform);
-            DailyCropBuilder.BuildSign(plaza.transform, new Vector3(0f, 1.6f, PlazaNorthZ - 0.07f));   // IN-02: el cartel de la entrada
+            DailyCropBuilder.BuildSign(plaza.transform, EntranceSignCenter + EntranceSignTilt * new Vector3(0f, 0f, -0.07f), EntranceSignTilt);   // IN-02: el cartel de la entrada
         }
 
         private static void BuildUpgradePadObject(Transform parent, ProgressionData.UpgradeSpec spec)

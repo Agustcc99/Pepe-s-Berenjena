@@ -286,3 +286,32 @@ Pedido del usuario. La cámara (55°, a ~13 de altura) nunca ve el cielo, así q
 **Pájaros**: volaban para atrás porque `part_bird` mira a -z (para posar en el banco) y `Orbiter` avanza hacia +z; ahora la malla se gira 180° solo al orbitar.
 **Sin cambios**: el dibujo del pad de decoraciones sigue siendo un mástil con banderola roja.
 **A verificar**: verlo en el juego y en un dispositivo.
+
+## V-12 · Fuente Fredoka, cartel de la entrada y barras (2026-11-30)
+
+**Qué**: Fredoka SemiBold (Google Fonts, OFL 1.1) es la fuente por defecto de TextMeshPro; Liberation Sans queda como respaldo. El cartel del cultivo del día se inclina 35° y los faroles de la entrada pasan a las puntas del travesaño (se sacaron las tornapuntas). Las piezas redondeadas de menos de 80 de alto achican las dos esquinas parejas.
+**Por qué**: pedido del usuario tras ver los renders: la fuente por defecto daba aire de prototipo, los faroles tapaban el texto y las barras terminaban en punta.
+**Fuente**: atlas SDF estático generado una sola vez por `FontBuilder`. Si se suman caracteres nuevos a `Localization.csv`, borrar `Fredoka SDF.asset` y su material con borde y correr `BuildAll` (`FontTests` avisa). Negrita simulada suavizada (0,4) porque la fuente ya es gruesa.
+**A verificar**: verlo en el juego y en un dispositivo; peso real en un build (estimado: ~0,35 MB comprimidos).
+
+## V-13 · Campos cerrados, candado y fin de las sombras de nubes (2026-11-30)
+
+**Qué**: el terreno cerrado pasa de losa gris con tierra lisa a un baldío (manchones de tierra, yuyos, matas, piedras, tocones y troncos) en 3 variantes con semilla fija; candado nuevo (arco redondo, ojo de cerradura, inclinado a la cámara) en el terreno y en el pad. Se eliminaron las 7 nubes que solo proyectaban sombra y `CloudDrift`.
+**Por qué**: pedido del usuario. El candado se leía como un maletín. Las sombras de nubes parecían manchas: en celular las sombras suaves están apagadas por rendimiento. Elegido por el usuario entre sacarlas, hacerlas difusas con una textura proyectada (una lectura más por píxel) o dejarlas.
+**Rendimiento**: mismo material y un renderer por terreno cerrado; la malla de cada uno tiene más triángulos (no medido en dispositivo) y la pasada de sombras ya no dibuja las nubes.
+**A verificar**: verlo en el juego y en un dispositivo.
+
+## V-14 · Casa, galpón y silo (2026-11-30)
+
+**Qué**: primeras construcciones del juego, armadas por código con la paleta única (sin assets nuevos): casa en (-13,6; -1,2) y galpón en (13,6; -2) con silo y fardos. Nuevo `PaletteMeshBuilder.AddPrism` para techos y frentes.
+**Por qué**: pedido del usuario; no había ningún edificio. Van en el terreno libre entre los costados y la plaza, sin mover nada de lo existente.
+**Colisión**: la caja de cada edificio se estira 1,3 hacia el norte, la franja donde la cámara no vería al jugador.
+**Rendimiento**: 2 mallas más (y sus 2 en la pasada de sombras). El prado y las matas que se mecen cambian de lugar porque su terreno libre cambió. No medido en dispositivo.
+**A verificar**: verlo en el juego en vertical y en pantalla ancha, y en un dispositivo. Si llega el pack de arte (A-06) se podrían reemplazar.
+
+## V-15 · Carteles, botones, guía y matas (2026-11-30)
+
+**Qué**: las frases largas de los pads van en dos líneas con `<br>` en `Localization.csv`; los botones oscuros del HUD tienen margen interno; el cartel de la guía no sube de 400 unidades bajo el borde superior; las matas que se mecen no se ponen a menos de ~7,5 del centro entre el puesto y el campo inicial.
+**Por qué**: con Fredoka (más ancha) y el cambio de terreno libre de V-14 se veían carteles encimados, texto pegado al borde, la guía sobre la barra de nivel y una mata sobre el campo.
+**Prueba**: `WorldLabelTests` falla si dos carteles de pads de una misma fila se pisan en ES o EN, en una partida nueva. No cubre estados avanzados (montos más largos, niveles altos).
+**A verificar**: en un dispositivo.

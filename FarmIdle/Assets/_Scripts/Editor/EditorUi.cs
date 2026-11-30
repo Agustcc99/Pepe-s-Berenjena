@@ -41,6 +41,23 @@ namespace FarmIdle.EditorTools
             return image;
         }
 
+        // Las piezas más bajas que las dos esquinas del sprite redondeado (barras, deslizadores) se achican solo en vertical y terminan
+        // en punta. Con el multiplicador, las esquinas se reducen parejas. Va al final, con toda la UI de la escena ya armada.
+        internal static void FitRoundedCorners()
+        {
+            Canvas.ForceUpdateCanvases();
+            Sprite rounded = UiTheme.RoundedSprite();
+            float corners = rounded.border.y + rounded.border.w;
+
+            foreach (Image image in Object.FindObjectsByType<Image>(FindObjectsInactive.Include))
+            {
+                if (image.sprite != rounded) continue;
+
+                float height = image.rectTransform.rect.height;
+                if (height > 1f && height < corners) image.pixelsPerUnitMultiplier = corners / height;
+            }
+        }
+
         // La tarjeta de un panel modal (ajustes, misiones, logros...): mismo color en todos y "salta" al abrirse (PopInOnEnable).
         internal static Image CreateCard(Transform backdrop)
         {
@@ -124,6 +141,7 @@ namespace FarmIdle.EditorTools
             labelText.enableAutoSizing = true;
             labelText.fontSizeMin = 24f;
             labelText.fontSizeMax = 40f;
+            labelText.margin = new Vector4(20f, 0f, 20f, 0f);   // que las palabras largas ("Achievements") no toquen el borde
             return button;
         }
 

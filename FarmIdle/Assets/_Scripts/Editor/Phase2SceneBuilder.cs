@@ -97,6 +97,7 @@ namespace FarmIdle.EditorTools
             // Primero los assets; las escenas los cargan por ruta justo antes de usarlos. No se guardan referencias
             // en variables entre un paso y otro: al crear una escena nueva Unity descarta objetos de memoria y la
             // referencia puede quedar nula.
+            FontBuilder.CreateAssets();          // la fuente del juego, antes que cualquier texto (queda como la de TextMeshPro)
             CreateGameConfig();
             CreateSampleCrops();
             CreateCoinSprite();
@@ -373,6 +374,7 @@ namespace FarmIdle.EditorTools
             BuildDebugPanel(hud, probePrefab);
             Phase8SceneBuilder.BuildAdOverlay(canvas.transform);   // la capa de "anuncio en pantalla", encima del HUD
             BuildTapToPlay(canvas.transform);
+            EditorUi.FitRoundedCorners();
 
             EditorSceneManager.SaveScene(scene, ScenePaths.MainLevel);
         }

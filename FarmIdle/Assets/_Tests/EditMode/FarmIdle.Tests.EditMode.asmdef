@@ -9,7 +9,8 @@
         "FarmIdle.Managers",
         "FarmIdle.Environment",
         "FarmIdle.UI",
-        "FarmIdle.Editor"
+        "FarmIdle.Editor",
+        "Unity.TextMeshPro"
     ],
     "includePlatforms": [
         "Editor"

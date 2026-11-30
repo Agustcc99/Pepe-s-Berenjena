@@ -390,9 +390,10 @@ namespace FarmIdle.EditorTools
             fill.rectTransform.sizeDelta = new Vector2(10f, 0f);
 
             RectTransform handleArea = EditorUi.CreateRect("Handle Slide Area", go.transform);
-            EditorUi.Stretch(handleArea);
-            handleArea.offsetMin = new Vector2(25f, 0f);
-            handleArea.offsetMax = new Vector2(-25f, 0f);
+            // Franja sin alto en el centro: el Slider estira la perilla de arriba abajo de su zona, así queda con el alto que se le da.
+            handleArea.anchorMin = new Vector2(0f, 0.5f);
+            handleArea.anchorMax = new Vector2(1f, 0.5f);
+            handleArea.sizeDelta = new Vector2(-50f, 0f);
             Image handle = EditorUi.CreatePanel("Handle", handleArea, UiTheme.Primary, true);   // perilla dorada
             var handleLip = handle.gameObject.AddComponent<Shadow>();
             handleLip.effectColor = UiTheme.Shadow;

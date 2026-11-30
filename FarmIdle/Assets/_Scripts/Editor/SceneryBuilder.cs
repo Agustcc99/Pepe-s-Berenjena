@@ -72,6 +72,7 @@ namespace FarmIdle.EditorTools
             for (int i = 0; i < Chunks.Length; i++) Save(_forest[i].ToMesh("SM_Forest_" + Chunks[i]), ForestPath(Chunks[i]));
             Save(_meadow.ToMesh("SM_Meadow"), MeadowPath);
             AmbientLifeBuilder.CreateAssets();
+            BuildingsBuilder.CreateAssets();
         }
 
         private static void Save(Mesh mesh, string path)
@@ -104,7 +105,8 @@ namespace FarmIdle.EditorTools
             AddWall(root.transform, "Wall_East", new Vector3(EastX + 0.5f, 2f, centerZ), new Vector3(1f, 4f, length + 2f));
             AddWall(root.transform, "Wall_West", new Vector3(WestX - 0.5f, 2f, centerZ), new Vector3(1f, 4f, length + 2f));
 
-            AmbientLifeBuilder.Build(material);   // nubes (sombras), pasto y arbustos que se mecen, mariposas y pájaros
+            BuildingsBuilder.Build(root.transform, material);   // V-14: la casa y el galpón con su silo
+            AmbientLifeBuilder.Build(material);   // pasto y arbustos que se mecen, mariposas y pájaros
         }
 
         // V-01: ambiente cálido sin costo extra: misma luz direccional (con sombra), ambiente por gradiente
@@ -233,6 +235,8 @@ namespace FarmIdle.EditorTools
             new Vector4(-10f, -6f, -6.5f, 3f),            // símbolos de oferta (oeste)
             new Vector4(6f, 10f, -6.5f, 3f),              // símbolos de oferta (este)
             new Vector4(-11.6f, -2.2f, -9.6f, -4.6f),     // cartel de pedidos y sus pads (F-18)
+            new Vector4(-17.2f, -10.4f, -4.2f, 1.4f),     // V-14: la casa
+            new Vector4(9.6f, 19.8f, -4.8f, 1.2f),        // V-14: el galpón y el silo
         };
 
         internal static bool IsBusy(float x, float z)

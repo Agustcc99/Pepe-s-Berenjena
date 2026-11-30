@@ -23,7 +23,7 @@ settings.language_auto,Idioma: Automático,Language: Automatic
 settings.language_es,Idioma: Español,Language: Español
 settings.language_en,Idioma: English,Language: English
 settings.credits,Créditos,Credits
-settings.credits_body,"Pepe's Berenjena\n\nModelos 3D y sonidos: Kenney (kenney.nl), licencia CC0.\nMúsica: loop generado para este juego.\nFuente: Liberation Sans (licencia SIL OFL).\nHecho con Unity.","Pepe's Berenjena\n\n3D models and sounds: Kenney (kenney.nl), CC0 license.\nMusic: loop generated for this game.\nFont: Liberation Sans (SIL OFL license).\nMade with Unity."
+settings.credits_body,"Pepe's Berenjena\n\nModelos 3D y sonidos: Kenney (kenney.nl), licencia CC0.\nMúsica: loop generado para este juego.\nFuentes: Fredoka y Liberation Sans (licencia SIL OFL).\nHecho con Unity.","Pepe's Berenjena\n\n3D models and sounds: Kenney (kenney.nl), CC0 license.\nMusic: loop generated for this game.\nFonts: Fredoka and Liberation Sans (SIL OFL license).\nMade with Unity."
 settings.privacy,Privacidad,Privacy
 settings.privacy_policy,Política de privacidad,Privacy policy
 settings.delete,Borrar partida,Delete save
@@ -77,7 +77,7 @@ pad.no_stock,Sin stock,No stock
 pad.nothing_growing,Nada creciendo,Nothing growing
 pad.buy_fertilizer,Comprar fertilizante,Buy fertilizer
 pad.decorate,Decorar la granja,Decorate the farm
-pad.deco_locked,Abrí todas las granjas,Open every farm first
+pad.deco_locked,Abrí todas<br>las granjas,Open every<br>farm first
 pad.deco_done,Granja completa,Farm complete
 pad.deco_charm,ventas,sales
 pad.skins,Colores,Skins
@@ -92,7 +92,7 @@ data.skin_rose,Rosa,Rose
 data.skin_gold,Oro,Gold
 pad.helpers,Ayudantes,Helpers
 pad.helpers_max,Equipo completo,Full crew
-pad.helpers_bonus,+{0}% de producción solos,+{0}% production on their own
+pad.helpers_bonus,+{0}% de producción<br>solos,+{0}% production<br>on their own
 data.helper_1,Peón,Farmhand
 data.helper_2,Capataz,Foreman
 data.helper_3,Cosechadora,Harvester
@@ -193,10 +193,10 @@ data.ach_missions,Reclamá {0} misiones,Claim {0} missions
 data.ach_season_1,Cerrá {0} temporada,Finish {0} season
 data.ach_season_2,Cerrá {0} temporadas,Finish {0} seasons
 data.upgrade_offline,Almacén,Storehouse
-fmt.hours,+{0} h de monedas al volver,+{0} h of away coins
+fmt.hours,+{0} h de monedas<br>al volver,+{0} h of<br>away coins
 pad.order,Pedido,Order
 pad.order_big,Pedido grande,Big order
-pad.order_locked,Abrí {0} granjas,Open {0} farms first
+pad.order_locked,Abrí {0}<br>granjas,Open {0} farms<br>first
 pad.order_wait,Nuevo en,Next in
 pad.order_seed,+1 semilla,+1 seed
 hud.orders,Pedidos del pueblo,Town orders

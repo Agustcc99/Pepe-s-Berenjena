@@ -67,7 +67,7 @@ namespace FarmIdle.EditorTools
         }
 
         // El texto del cartel de la entrada de la plaza: el tablón crema que dibuja PlazaBuilder.BuildPlazaDecor, en el centro de la entrada.
-        internal static void BuildSign(Transform parent, Vector3 position)
+        internal static void BuildSign(Transform parent, Vector3 position, Quaternion rotation)
         {
             TMP_FontAsset font = TMP_Settings.defaultFontAsset;
             if (font == null)
@@ -77,7 +77,7 @@ namespace FarmIdle.EditorTools
 
             var go = new GameObject("SignLabel_dailycrop", typeof(TextMeshPro));
             go.transform.SetParent(parent, false);
-            go.transform.position = position;
+            go.transform.SetPositionAndRotation(position, rotation);
 
             var label = go.GetComponent<TextMeshPro>();
             label.font = font;
@@ -87,10 +87,10 @@ namespace FarmIdle.EditorTools
             label.color = new Color(0.25f, 0.15f, 0.05f);   // sobre el tablón crema: marrón oscuro
             label.enableAutoSizing = true;
             label.fontSizeMin = 1f;
-            label.fontSizeMax = 3.2f;
+            label.fontSizeMax = 3.6f;
             label.textWrappingMode = TextWrappingModes.NoWrap;
             label.overflowMode = TextOverflowModes.Overflow;
-            label.rectTransform.sizeDelta = new Vector2(1.4f, 0.7f);
+            label.rectTransform.sizeDelta = new Vector2(1.75f, 0.7f);
 
             go.AddComponent<DailyCropSign>();
         }

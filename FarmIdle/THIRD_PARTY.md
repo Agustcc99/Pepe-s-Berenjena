@@ -14,7 +14,8 @@ Inventario de todo lo que no es código propio y va en el proyecto o en el build
 | Loop de música `farm_loop.wav` | `Assets/Audio/Music` | Propio, generado con `Docs/music_loop.py` | Propio, sin restricciones | Síntesis desde cero, sin material de terceros. |
 | Efectos propios: `harvest_soft_1..3.wav`, `backpack_full_1.wav`, `truck_horn_1.wav` (J-08) | `Assets/Audio/Sfx` | Propios, generados con `Tools/sfx_gen.py` | Propio, sin restricciones | Síntesis desde cero (marimba y bocina), sin material de terceros. Reemplazan a los `harvest_1..3` de Kenney. |
 | Sprites de UI e íconos (`Sprites/UI`, `Sprites/AppIcon`) | `Assets/Sprites` | Propios, generados por código (builders de editor, `ReleaseArt`) | Propio, sin restricciones | No hay arte externo. |
-| Liberation Sans (fuente de TextMesh Pro) | `Assets/TextMesh Pro/Fonts` | Red Hat / Liberation Fonts | SIL Open Font License 1.1 | Texto de la licencia en `Assets/TextMesh Pro/Fonts/LiberationSans - OFL.txt`. Se puede redistribuir con el juego sin cambiar el nombre. |
+| Liberation Sans (fuente de TextMesh Pro) | `Assets/TextMesh Pro/Fonts` | Red Hat / Liberation Fonts | SIL Open Font License 1.1 | Texto de la licencia en `Assets/TextMesh Pro/Fonts/LiberationSans - OFL.txt`. Se puede redistribuir con el juego sin cambiar el nombre. Hoy es la fuente de respaldo de Fredoka. |
+| Fredoka SemiBold (fuente de la UI y los carteles) | `Assets/Fonts/Fredoka` | The Fredoka Project Authors — Google Fonts (https://fonts.google.com/specimen/Fredoka); bajada el 2026-11-30 | SIL Open Font License 1.1 | Texto de la licencia en `Assets/Fonts/Fredoka/Fredoka - OFL.txt`. Sin modificar; de ella se genera el atlas SDF (`FontBuilder`). |
 
 ## SDK y plugins
 

@@ -115,6 +115,27 @@ namespace FarmIdle.EditorTools
             }
         }
 
+        // Prisma: un polígono convexo ('face', en orden) estirado según 'extrude'. Sirve para techos a dos aguas y frentes de galpón.
+        internal void AddPrism(Vector3[] face, Vector3 extrude, int color)
+        {
+            if (face == null || face.Length < 3) throw new ArgumentException("Un prisma necesita al menos 3 puntos.", nameof(face));
+
+            Vector3 center = Vector3.zero;
+            foreach (Vector3 point in face) center += point;
+            center /= face.Length;
+            Vector3 inside = center + extrude * 0.5f;
+
+            for (int i = 0; i < face.Length; i++)
+            {
+                Vector3 a = face[i];
+                Vector3 b = face[(i + 1) % face.Length];
+                AddTriangle(a, b, b + extrude, inside, color);   // lado
+                AddTriangle(a, b + extrude, a + extrude, inside, color);
+                AddTriangle(a, b, center, inside, color);        // las dos tapas
+                AddTriangle(a + extrude, b + extrude, center + extrude, inside, color);
+            }
+        }
+
         // Esfera low poly (icosaedro), por ejemplo los tomates.
         internal void AddSphere(Vector3 center, float radius, int color)
         {
