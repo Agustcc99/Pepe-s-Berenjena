@@ -10,8 +10,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5adc82bf0484b774884202f41e6c9c8c, type: 3}
-  m_Name: deco_flag
+  m_Name: deco_well
   m_EditorClassIdentifier: FarmIdle.Data::FarmIdle.DecorationData
-  id: deco_flag
-  displayName: Bandera
+  id: deco_well
+  displayName: Pozo de agua
   cost: 90000

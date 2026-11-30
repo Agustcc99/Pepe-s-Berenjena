@@ -5,7 +5,7 @@ namespace FarmIdle
     public enum DecorationMotionKind
     {
         Spin,    // gira sin parar (aspas del molino): 'amount' = grados por segundo
-        Sway,    // se mece como con el viento (bandera, espantapájaros): 'amount' = grados de cada lado
+        Sway,    // se mece como con el viento (balde del pozo, espantapájaros): 'amount' = grados de cada lado
         Orbit,   // da vueltas alrededor de su lugar (patos, luciérnagas, mariposas): 'amount' = radio, 'bob' = subida y bajada
         Pulse,   // se achica y se agranda sobre los ejes de 'axis' (aleteo, brillo): 'amount' = cuánto se achica (0 a 1)
         Hop,     // saltitos (pajarito, gallina): 'amount' = altura

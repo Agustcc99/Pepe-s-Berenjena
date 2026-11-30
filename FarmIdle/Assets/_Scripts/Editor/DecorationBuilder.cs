@@ -36,11 +36,11 @@ namespace FarmIdle.EditorTools
         {
             new DecorationSpec { Id = "deco_lamp", Name = "Farol", Cost = 25000, Position = new Vector3(-4.6f, 0f, 1.5f) },
             new DecorationSpec { Id = "deco_scarecrow", Name = "Espantapájaros", Cost = 35000, Position = new Vector3(4.6f, 0f, 1.5f), Yaw = 15f },
-            new DecorationSpec { Id = "deco_bench", Name = "Banco", Cost = 45000, Position = new Vector3(17.6f, 0f, 7f), Yaw = 90f },
+            new DecorationSpec { Id = "deco_bench", Name = "Banco", Cost = 45000, Position = new Vector3(17.5f, 0f, 7f), Yaw = 20f },   // casi de frente: de costado no se leía
             new DecorationSpec { Id = "deco_flowers", Name = "Parterre de flores", Cost = 55000, Position = new Vector3(-11f, 0f, 13f) },
             new DecorationSpec { Id = "deco_pond", Name = "Estanque", Cost = 70000, Position = new Vector3(-18.4f, 0f, 7f) },
             new DecorationSpec { Id = "deco_windmill", Name = "Molino", Cost = 80000, Position = new Vector3(18.3f, 0f, 19.5f) },
-            new DecorationSpec { Id = "deco_flag", Name = "Bandera", Cost = 90000, Position = new Vector3(-11f, 0f, 25f) },
+            new DecorationSpec { Id = "deco_well", Name = "Pozo de agua", Cost = 90000, Position = new Vector3(-11f, 0f, 25f) },
             new DecorationSpec { Id = "deco_haystack", Name = "Fardo de heno", Cost = 100000, Position = new Vector3(-19.2f, 0f, 19.5f), Yaw = 30f },
         };
 
@@ -64,10 +64,10 @@ namespace FarmIdle.EditorTools
             ("skin_gold", "Oro", 190000, new Color(0.95f, 0.78f, 0.20f), new Color(0.6f, 0.3f, 0.1f)),
         };
 
-        // Piezas sueltas que se mueven (F-21): aspas, tela, bichitos. Cuelgan de la decoración y se apagan con ella.
+        // Piezas sueltas que se mueven (F-21): aspas, balde, flores, bichitos. Cuelgan de la decoración y se apagan con ella.
         private static readonly string[] PartIds =
         {
-            "part_windmill_blades", "part_flag_cloth", "part_butterfly", "part_firefly", "part_duck", "part_bird", "part_chicken",
+            "part_windmill_blades", "part_well_bucket", "part_flowers", "part_butterfly", "part_firefly", "part_duck", "part_bird", "part_crow", "part_chicken",
         };
 
         internal static string PartMeshPath(string id) { return MeshesFolder + "/SM_" + id + ".asset"; }
@@ -99,10 +99,10 @@ namespace FarmIdle.EditorTools
                     AssetDatabase.CreateAsset(data, DataPath(spec));
                 }
 
-                Phase3SceneBuilder.SaveMesh(BuildMesh(spec.Id).ToMesh("SM_" + spec.Id), MeshPath(spec));
+                Phase3SceneBuilder.SaveMesh(DecorationMeshes.Build(spec.Id).ToMesh("SM_" + spec.Id), MeshPath(spec));
             }
 
-            foreach (string partId in PartIds) Phase3SceneBuilder.SaveMesh(BuildMesh(partId).ToMesh("SM_" + partId), PartMeshPath(partId));
+            foreach (string partId in PartIds) Phase3SceneBuilder.SaveMesh(DecorationMeshes.Build(partId).ToMesh("SM_" + partId), PartMeshPath(partId));
 
             foreach ((string id, string name, int cost, float share) helper in Helpers)
             {
@@ -207,21 +207,23 @@ namespace FarmIdle.EditorTools
             switch (id)
             {
                 case "deco_lamp":   // luciérnagas que dan vueltas al farol
-                    Orbiter(item, "Firefly_A", "part_firefly", material, new Vector3(0f, 2.9f, 0f), 0.55f, 0.35f, 0.25f, 0f, 1.2f);
-                    Orbiter(item, "Firefly_B", "part_firefly", material, new Vector3(0f, 2.7f, 0f), 0.7f, 0.25f, 0.3f, 2.1f, 0.9f);
-                    Orbiter(item, "Firefly_C", "part_firefly", material, new Vector3(0f, 3.1f, 0f), 0.45f, 0.45f, 0.2f, 4.2f, 1.5f);
+                    Orbiter(item, "Firefly_A", "part_firefly", material, new Vector3(0.78f, 2.4f, 0f), 0.55f, 0.35f, 0.25f, 0f, 1.2f);
+                    Orbiter(item, "Firefly_B", "part_firefly", material, new Vector3(0.78f, 2.2f, 0f), 0.7f, 0.25f, 0.3f, 2.1f, 0.9f);
+                    Orbiter(item, "Firefly_C", "part_firefly", material, new Vector3(0.78f, 2.65f, 0f), 0.5f, 0.45f, 0.2f, 4.2f, 1.5f);
                     break;
 
-                case "deco_scarecrow":
+                case "deco_scarecrow":   // se mece, con un cuervo en el brazo
                     Motion(item.gameObject, DecorationMotionKind.Sway, Vector3.forward, 3f, 0.25f, 0f, 0f);
+                    Hopper(item, "Crow", "part_crow", material, new Vector3(-0.65f, 1.68f, 0f), 0.08f, 0.4f);
                     break;
 
                 case "deco_bench":   // un pajarito en el respaldo
-                    Hopper(item, "Bird", "part_bird", material, new Vector3(0.55f, 1.25f, 0.27f), 0.1f, 0.5f);
+                    Hopper(item, "Bird", "part_bird", material, new Vector3(0.5f, 1.27f, 0.34f), 0.1f, 0.5f);
                     break;
 
-                case "deco_flowers":   // flores al viento y mariposas
-                    Motion(item.gameObject, DecorationMotionKind.Sway, Vector3.right, 1.5f, 0.35f, 0f, 0f);
+                case "deco_flowers":   // flores al viento y mariposas (el cantero queda quieto)
+                    Transform flowers = Part(item, "Flowers", "part_flowers", material, new Vector3(0f, 0.2f, 0f));
+                    Motion(flowers.gameObject, DecorationMotionKind.Sway, Vector3.forward, 4f, 0.35f, 0f, 0f);
                     Orbiter(item, "Butterfly_A", "part_butterfly", material, new Vector3(0f, 1.1f, 0f), 1.0f, 0.18f, 0.2f, 0f, 3.5f, 0.8f);
                     Orbiter(item, "Butterfly_B", "part_butterfly", material, new Vector3(0f, 1.4f, 0f), 0.7f, 0.13f, 0.25f, 3f, 4.2f, 0.8f);
                     break;
@@ -235,9 +237,9 @@ namespace FarmIdle.EditorTools
                     Spinner(item, "Blades", "part_windmill_blades", material, new Vector3(0f, 3f, -1f), 35f);
                     break;
 
-                case "deco_flag":
-                    Transform cloth = Part(item, "Cloth", "part_flag_cloth", material, new Vector3(0f, 3.2f, 0f));
-                    Motion(cloth.gameObject, DecorationMotionKind.Sway, Vector3.up, 14f, 0.4f, 0f, 0f);
+                case "deco_well":   // el balde se hamaca colgado del eje
+                    Transform bucket = Part(item, "Bucket", "part_well_bucket", material, new Vector3(0f, 1.95f, 0f));
+                    Motion(bucket.gameObject, DecorationMotionKind.Sway, Vector3.forward, 12f, 0.4f, 0f, 0f);
                     break;
 
                 case "deco_haystack":   // una gallina picoteando
@@ -274,6 +276,8 @@ namespace FarmIdle.EditorTools
             Motion(pivot, DecorationMotionKind.Orbit, Vector3.up, radius, turnsPerSecond, bob, phase);
 
             Transform part = Part(pivot.transform, "Mesh", partId, material, Vector3.zero);
+            // La malla del pájaro mira a -z (así posa en el banco, de cara a la cámara); volando se da vuelta para ir con el pico adelante.
+            if (partId == "part_bird") part.localRotation = Quaternion.Euler(0f, 180f, 0f);
             if (pulseSpeed > 0f)
             {
                 Vector3 axes = partId == "part_butterfly" ? Vector3.right : partId == "part_bird" ? Vector3.up : Vector3.one;   // el pájaro aletea achicando el alto
@@ -345,148 +349,6 @@ namespace FarmIdle.EditorTools
             mesh.AddCylinder(new Vector3(0.5f, y + 0.17f, 0f), 0.3f, 0.34f, 10, Quaternion.identity, Palette.CarrotDark);
             mesh.AddStanding(new Vector3(0.5f, y + 0.34f, 0f), new Vector3(0.05f, 0.4f, 0.05f), Quaternion.identity, Palette.LeafDark);
             mesh.AddSphere(new Vector3(0.5f, y + 0.82f, 0f), 0.16f, Palette.Flower);
-        }
-
-        // ---------- Mallas (origen al pie, de cara a la cámara hacia -z) ----------
-
-        private static PaletteMeshBuilder BuildMesh(string id)
-        {
-            var mesh = new PaletteMeshBuilder();
-            Quaternion none = Quaternion.identity;
-
-            switch (id)
-            {
-                case "deco_lamp":
-                    mesh.AddCylinder(new Vector3(0f, 0.1f, 0f), 0.34f, 0.2f, 10, none, Palette.Stone);
-                    mesh.AddStanding(new Vector3(0f, 0.2f, 0f), new Vector3(0.14f, 2.5f, 0.14f), none, Palette.Wood);
-                    mesh.AddBox(new Vector3(0f, 2.9f, 0f), new Vector3(0.5f, 0.5f, 0.5f), none, Palette.WheatGold);
-                    mesh.AddCone(new Vector3(0f, 3.15f, 0f), 0.42f, new Vector3(0f, 3.6f, 0f), 4, Palette.TomatoDark);
-                    break;
-
-                case "deco_scarecrow":
-                    mesh.AddStanding(Vector3.zero, new Vector3(0.14f, 2.3f, 0.14f), none, Palette.Wood);
-                    mesh.AddBox(new Vector3(0f, 1.6f, 0f), new Vector3(1.7f, 0.12f, 0.12f), none, Palette.Wood);
-                    mesh.AddBox(new Vector3(0f, 1.15f, 0f), new Vector3(0.54f, 0.85f, 0.32f), none, Palette.TomatoRed);
-                    mesh.AddSphere(new Vector3(0f, 2.0f, 0f), 0.28f, Palette.WheatStraw);
-                    mesh.AddCylinder(new Vector3(0f, 2.25f, 0f), 0.46f, 0.05f, 10, none, Palette.Wood);
-                    mesh.AddCone(new Vector3(0f, 2.28f, 0f), 0.3f, new Vector3(0f, 2.7f, 0f), 8, Palette.Wood);
-                    break;
-
-                case "deco_bench":
-                    mesh.AddBox(new Vector3(0f, 0.55f, 0f), new Vector3(2.1f, 0.12f, 0.62f), none, Palette.Wood);
-                    mesh.AddBox(new Vector3(0f, 1.0f, 0.27f), new Vector3(2.1f, 0.5f, 0.1f), none, Palette.Wood);
-                    for (int side = -1; side <= 1; side += 2)
-                    {
-                        mesh.AddStanding(new Vector3(side * 0.9f, 0f, -0.2f), new Vector3(0.12f, 0.55f, 0.12f), none, Palette.Stone);
-                        mesh.AddStanding(new Vector3(side * 0.9f, 0f, 0.22f), new Vector3(0.12f, 1.2f, 0.12f), none, Palette.Stone);
-                    }
-
-                    break;
-
-                case "deco_flowers":
-                    mesh.AddBox(new Vector3(0f, 0.12f, 0f), new Vector3(2.6f, 0.24f, 1.4f), none, Palette.SoilDark);
-                    int[] petals = { Palette.Flower, Palette.TomatoRed, Palette.White, Palette.Purple };
-                    for (int i = 0; i < 8; i++)
-                    {
-                        float x = -1.05f + (i % 4) * 0.7f;
-                        float z = i < 4 ? -0.25f : 0.25f;
-                        mesh.AddStanding(new Vector3(x, 0.24f, z), new Vector3(0.05f, 0.4f, 0.05f), none, Palette.LeafLight);
-                        mesh.AddSphere(new Vector3(x, 0.72f, z), 0.17f, petals[(i + i / 4) % petals.Length]);
-                    }
-
-                    break;
-
-                case "deco_pond":
-                    mesh.AddCylinder(new Vector3(0f, 0.06f, 0f), 1.7f, 0.12f, 18, none, Palette.Stone);
-                    mesh.AddCylinder(new Vector3(0f, 0.1f, 0f), 1.45f, 0.12f, 18, none, Palette.Water);
-                    mesh.AddCylinder(new Vector3(0.5f, 0.17f, 0.2f), 0.3f, 0.03f, 10, none, Palette.LeafLight);
-                    mesh.AddCylinder(new Vector3(-0.45f, 0.17f, -0.3f), 0.22f, 0.03f, 10, none, Palette.LeafDark);
-                    mesh.AddStanding(new Vector3(-1.3f, 0.1f, 0.7f), new Vector3(0.06f, 0.9f, 0.06f), none, Palette.LeafDark);
-                    mesh.AddStanding(new Vector3(-1.15f, 0.1f, 0.85f), new Vector3(0.06f, 1.1f, 0.06f), none, Palette.LeafLight);
-                    break;
-
-                case "deco_windmill":
-                    mesh.AddCylinder(new Vector3(0f, 1.5f, 0f), 0.95f, 3f, 8, none, Palette.Cream);
-                    mesh.AddCone(new Vector3(0f, 3f, 0f), 1.1f, new Vector3(0f, 4.1f, 0f), 8, Palette.TomatoRed);
-                    mesh.AddBox(new Vector3(0f, 0.55f, -0.93f), new Vector3(0.6f, 1.1f, 0.06f), none, Palette.Wood);
-                    mesh.AddBox(new Vector3(-0.55f, 1.7f, -0.8f), new Vector3(0.34f, 0.4f, 0.06f), none, Palette.Water);   // ventanitas
-                    mesh.AddBox(new Vector3(0.55f, 1.7f, -0.8f), new Vector3(0.34f, 0.4f, 0.06f), none, Palette.Water);
-                    mesh.AddCylinder(new Vector3(0f, 0.08f, 0f), 1.15f, 0.16f, 8, none, Palette.Stone);   // base de piedra
-                    mesh.AddSphere(new Vector3(0f, 3.0f, -1.0f), 0.2f, Palette.Wood);   // el eje; las aspas son una pieza aparte que gira
-                    break;
-
-                case "part_windmill_blades":   // origen en el eje
-                    for (int blade = 0; blade < 4; blade++)
-                    {
-                        Quaternion spin = Quaternion.Euler(0f, 0f, blade * 90f + 20f);
-                        mesh.AddBox(spin * new Vector3(0f, 0.95f, -0.04f), new Vector3(0.3f, 1.8f, 0.06f), spin, Palette.White);
-                        mesh.AddBox(spin * new Vector3(0f, 1.45f, -0.04f), new Vector3(0.34f, 0.7f, 0.07f), spin, Palette.TomatoRed);   // la punta, de color
-                    }
-
-                    break;
-
-                case "part_flag_cloth":   // origen en el mástil, la tela sale hacia +x
-                    // Estandarte de granja (antes: rojo con franja blanca, que parecía una bandera de país): verde pasto con borde oscuro
-                    // y un rombo dorado (un trigo/sol) en el medio, visible de los dos lados.
-                    mesh.AddBox(new Vector3(0.6f, 0f, 0f), new Vector3(1.1f, 0.7f, 0.05f), none, Palette.LeafLight);
-                    mesh.AddBox(new Vector3(0.6f, 0.31f, 0f), new Vector3(1.1f, 0.08f, 0.06f), none, Palette.LeafDark);    // borde de arriba
-                    mesh.AddBox(new Vector3(0.6f, -0.31f, 0f), new Vector3(1.1f, 0.08f, 0.06f), none, Palette.LeafDark);   // borde de abajo
-                    Quaternion diamond = Quaternion.Euler(0f, 0f, 45f);
-                    mesh.AddBox(new Vector3(0.6f, 0f, -0.03f), new Vector3(0.34f, 0.34f, 0.03f), diamond, Palette.WheatGold);
-                    mesh.AddBox(new Vector3(0.6f, 0f, 0.03f), new Vector3(0.34f, 0.34f, 0.03f), diamond, Palette.WheatGold);
-                    mesh.AddBox(new Vector3(1.1f, 0f, 0f), new Vector3(0.12f, 0.7f, 0.06f), none, Palette.WheatGold);   // la franja del extremo libre
-                    break;
-
-                case "part_butterfly":   // alas a los lados (x), mira hacia +z
-                    mesh.AddBox(new Vector3(0f, 0f, 0f), new Vector3(0.05f, 0.05f, 0.22f), none, Palette.Wood);
-                    mesh.AddBox(new Vector3(-0.15f, 0f, 0f), new Vector3(0.28f, 0.02f, 0.22f), Quaternion.Euler(0f, 0f, 8f), Palette.Flower);
-                    mesh.AddBox(new Vector3(0.15f, 0f, 0f), new Vector3(0.28f, 0.02f, 0.22f), Quaternion.Euler(0f, 0f, -8f), Palette.Flower);
-                    break;
-
-                case "part_firefly":
-                    mesh.AddSphere(Vector3.zero, 0.07f, Palette.WheatGold);
-                    break;
-
-                case "part_duck":   // mira hacia +z
-                    mesh.AddSphere(new Vector3(0f, 0.12f, 0f), 0.2f, Palette.WheatStraw);
-                    mesh.AddSphere(new Vector3(0f, 0.34f, 0.14f), 0.12f, Palette.WheatStraw);
-                    mesh.AddCone(new Vector3(0f, 0.33f, 0.24f), 0.05f, new Vector3(0f, 0.32f, 0.38f), 6, Palette.CarrotOrange);
-                    mesh.AddBox(new Vector3(0f, 0.2f, -0.17f), new Vector3(0.12f, 0.1f, 0.16f), none, Palette.WheatGold);   // la colita
-                    break;
-
-                case "part_bird":   // mira hacia -z (a la cámara)
-                    mesh.AddSphere(new Vector3(0f, 0.12f, 0f), 0.13f, Palette.Water);
-                    mesh.AddSphere(new Vector3(0f, 0.24f, -0.07f), 0.08f, Palette.Water);
-                    mesh.AddCone(new Vector3(0f, 0.24f, -0.13f), 0.03f, new Vector3(0f, 0.23f, -0.25f), 5, Palette.CarrotOrange);
-                    mesh.AddBox(new Vector3(0f, 0.14f, 0.15f), new Vector3(0.07f, 0.04f, 0.2f), none, Palette.Purple);
-                    break;
-
-                case "part_chicken":   // mira hacia -z
-                    mesh.AddSphere(new Vector3(0f, 0.25f, 0f), 0.24f, Palette.White);
-                    mesh.AddSphere(new Vector3(0f, 0.52f, -0.12f), 0.13f, Palette.White);
-                    mesh.AddBox(new Vector3(0f, 0.66f, -0.12f), new Vector3(0.04f, 0.1f, 0.12f), none, Palette.TomatoRed);   // la cresta
-                    mesh.AddCone(new Vector3(0f, 0.5f, -0.23f), 0.04f, new Vector3(0f, 0.48f, -0.37f), 5, Palette.CarrotOrange);
-                    mesh.AddBox(new Vector3(0f, 0.3f, 0.22f), new Vector3(0.08f, 0.22f, 0.1f), Quaternion.Euler(-25f, 0f, 0f), Palette.Cream);   // la cola
-                    break;
-
-                case "deco_flag":
-                    mesh.AddCylinder(new Vector3(0f, 0.1f, 0f), 0.45f, 0.2f, 10, none, Palette.Stone);
-                    mesh.AddStanding(new Vector3(0f, 0.2f, 0f), new Vector3(0.1f, 3.5f, 0.1f), none, Palette.Stone);
-                    mesh.AddSphere(new Vector3(0f, 3.75f, 0f), 0.12f, Palette.WheatGold);   // la tela es una pieza aparte que se mece
-                    break;
-
-                case "deco_haystack":
-                    mesh.AddCylinder(new Vector3(0f, 0.5f, 0f), 0.95f, 1f, 12, none, Palette.WheatStraw);
-                    mesh.AddSphere(new Vector3(0f, 1.0f, 0f), 0.95f, Palette.WheatStraw);
-                    mesh.AddCylinder(new Vector3(1.4f, 0.3f, 0.3f), 0.55f, 0.6f, 10, none, Palette.WheatGold);
-                    mesh.AddSphere(new Vector3(1.4f, 0.6f, 0.3f), 0.55f, Palette.WheatGold);
-                    break;
-
-                default:
-                    throw new InvalidOperationException("Decoración sin malla: " + id);
-            }
-
-            return mesh;
         }
     }
 }
