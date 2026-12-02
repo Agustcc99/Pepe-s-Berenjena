@@ -75,16 +75,14 @@ namespace FarmIdle.EditorTools
             }
             Shot(cam, rt, Path.Combine(outDir, "hud" + Ext));
 
-            // Paneles modales: cada "*Backdrop" que está apagado, de a uno.
+            // Paneles modales: cada "*Backdrop" que está apagado, de a uno (hijo del Canvas o de un contenedor suyo, como OfferCard).
             foreach (Canvas c in canvases)
             {
                 if (!c.isRootCanvas) continue;
                 foreach (Transform t in c.transform)
                 {
-                    if (t.gameObject.activeSelf || !t.name.EndsWith("Backdrop", StringComparison.Ordinal)) continue;
-                    t.gameObject.SetActive(true);
-                    Shot(cam, rt, Path.Combine(outDir, "panel_" + t.name + Ext));
-                    t.gameObject.SetActive(false);
+                    ShotIfBackdrop(t, cam, rt, outDir);
+                    foreach (Transform child in t) ShotIfBackdrop(child, cam, rt, outDir);
                 }
             }
 
@@ -92,6 +90,15 @@ namespace FarmIdle.EditorTools
             rt.Release();
             UnityEngine.Object.DestroyImmediate(rt);
             EditorApplication.Exit(0);
+        }
+
+        private static void ShotIfBackdrop(Transform t, Camera cam, RenderTexture rt, string outDir)
+        {
+            if (t.gameObject.activeSelf || !t.name.EndsWith("Backdrop", StringComparison.Ordinal)) return;
+
+            t.gameObject.SetActive(true);
+            Shot(cam, rt, Path.Combine(outDir, "panel_" + t.name + Ext));
+            t.gameObject.SetActive(false);
         }
 
         private static int ReadInt(string name, int fallback)

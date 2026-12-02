@@ -442,11 +442,14 @@ namespace FarmIdle.Tests
         private sealed class FakeBridge : IWebAdBridge
         {
             public bool Ready = true;
+            public bool Blocked;
             public int Shown;
             public int LastRequestId;
             public string LastObject, LastMethod;
 
             public bool IsReady(string placement) { return Ready; }
+
+            public bool AdBlocked => Blocked;
 
             public void Show(string placement, int requestId, string gameObjectName, string methodName)
             {
@@ -515,6 +518,44 @@ namespace FarmIdle.Tests
 
             CollectionAssert.AreEqual(new[] { AdResult.Failed }, second);
             Assert.AreEqual(1, bridge.Shown);
+        }
+
+        // CrazyGames (Full Launch): el audio se calla cuando el video empieza, no al pedirlo. "started" no es un resultado.
+        [Test]
+        public void Started_IsNotAResult_ItOnlyMarksThePlayback_UntilTheResultArrives()
+        {
+            var bridge = new FakeBridge();
+            var service = new WebAdService(bridge, "AdsManager", "OnWebAdResult");
+            var results = new List<AdResult>();
+
+            service.ShowRewarded("p", results.Add);
+            int id = bridge.LastRequestId;
+            Assert.IsFalse(service.PlaybackStarted, "Pedido, todavía no empezó.");
+
+            service.OnBridgeResult((id + 1) + "|started");
+            Assert.IsFalse(service.PlaybackStarted, "El inicio de otro pedido no cuenta.");
+
+            service.OnBridgeResult(id + "|started");
+            Assert.IsTrue(service.PlaybackStarted);
+            Assert.IsEmpty(results, "Empezar no termina el anuncio.");
+
+            service.OnBridgeResult(id + "|rewarded");
+            CollectionAssert.AreEqual(new[] { AdResult.Rewarded }, results);
+            Assert.IsFalse(service.PlaybackStarted, "Terminado, ya no hay video.");
+
+            service.OnBridgeResult(id + "|started");
+            Assert.IsFalse(service.PlaybackStarted, "Un inicio tardío no revive el pedido.");
+        }
+
+        [Test]
+        public void AdBlocked_FollowsTheBridge()
+        {
+            var bridge = new FakeBridge();
+            var service = new WebAdService(bridge, "AdsManager", "OnWebAdResult");
+            Assert.IsFalse(service.AdBlocked);
+
+            bridge.Blocked = true;
+            Assert.IsTrue(service.AdBlocked);
         }
     }
 }

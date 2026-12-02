@@ -7,7 +7,7 @@ namespace FarmIdle
     // tiene el jugador:
     //   - Se compran en el orden de GameConfig.Decorations: el pad vende siempre la siguiente (TryBuyNext), por EconomyManager.TrySpend.
     //     Por eso alcanza con guardar CUÁNTAS tiene (Owned).
-    //   - Se desbloquean al abrir todas las zonas (así no compiten con la economía temprana).
+    //   - Se desbloquean con GameConfig.DecorationsMinZones zonas compradas (3: así no compiten con la economía temprana).
     //   - Dan "encanto" (DecorationData.Charm, hoy +2 % cada una, +16 % las ocho): un multiplicador permanente del precio de venta
     //     (PriceCalculator.CharmMultiplier). Así el sumidero de monedas del final también hace producir más.
     //   - Son permanentes: una nueva temporada (prestigio) no las quita.
@@ -40,13 +40,18 @@ namespace FarmIdle
         // La decoración número 'index' de la lista, o null si no existe.
         public DecorationData At(int index) => _config != null && index >= 0 && index < Total ? _config.Decorations[index] : null;
 
-        // Todas las zonas abiertas (sin progresión, como en una prueba suelta, cuenta como abierto).
+        // Zonas compradas suficientes (GameConfig.DecorationsMinZones, hallazgo 1a; antes eran todas). Sin progresión, como en una
+        // prueba suelta, cuenta como abierto.
+        public int MinZones => _config != null ? _config.DecorationsMinZones : 0;
+
         public bool IsUnlocked
         {
             get
             {
+                if (_config == null || _config.DecorationsMinZones <= 0) return true;
+
                 ProgressionManager progression = ProgressionManager.Instance;
-                return progression == null || progression.UnlockedZoneCount >= progression.AvailableZoneCount;   // F-24: las granjas de temporada que aún no aparecieron no cuentan
+                return progression == null || progression.UnlockedZoneCount >= _config.DecorationsMinZones;
             }
         }
 

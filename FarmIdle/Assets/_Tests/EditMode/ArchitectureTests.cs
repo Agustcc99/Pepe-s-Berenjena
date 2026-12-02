@@ -153,11 +153,12 @@ namespace FarmIdle.Tests
         }
 
         // B-03: ningún anuncio se dispara solo. Los únicos que piden uno a AdsManager son un gesto del jugador: tocar un botón de la
-        // tarjeta (OfflineRewardView) o pararse en un pad de video (RewardPad). El símbolo de oferta y las misiones no pueden pedirlo.
+        // tarjeta (OfflineRewardView) o "Ver video" en el panel de oferta (AdsManager.AcceptOfferVideo, D-16: los pads de video abren ese
+        // panel en pausa). El símbolo de oferta, los pads y las misiones no pueden pedirlo.
         [Test]
         public void OnlyPlayerGestures_RequestARewardedAd()
         {
-            string[] allowed = { "AdsManager.cs", "OfflineRewardView.cs", "RewardPad.cs" };
+            string[] allowed = { "AdsManager.cs", "OfflineRewardView.cs" };
             string scripts = Path.Combine(Application.dataPath, "_Scripts");
 
             foreach (string file in Directory.GetFiles(scripts, "*.cs", SearchOption.AllDirectories))

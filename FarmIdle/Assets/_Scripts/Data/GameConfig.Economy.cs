@@ -21,6 +21,9 @@ namespace FarmIdle
         [SerializeField, Min(0), Tooltip("F-18: zonas compradas que hacen falta para que aparezca el cartel de pedidos (0 = desde el principio).")]
         private int ordersMinZones = 2;
 
+        [SerializeField, Min(0), Tooltip("F-17 (auditoría 2026-12, hallazgo 1a): zonas compradas que hacen falta para que se desbloqueen las decoraciones (0 = desde el principio). Antes eran todas las zonas.")]
+        private int decorationsMinZones = 3;
+
         [SerializeField, Range(0.1f, 3f), Tooltip("F-18: cantidad de un pedido normal, en fracción de la capacidad de la mochila.")]
         private float orderQuantityShare = 0.8f;
 
@@ -62,6 +65,7 @@ namespace FarmIdle
         public float SellIntervalSeconds => sellIntervalSeconds;
         public float SellFlightSeconds => sellFlightSeconds;
         public int OrdersMinZones => ordersMinZones;
+        public int DecorationsMinZones => decorationsMinZones;
         public float OrderQuantityShare => orderQuantityShare;
         public int OrderMinQuantity => orderMinQuantity;
         public int OrderMaxQuantity => Mathf.Max(orderMinQuantity, orderMaxQuantity);

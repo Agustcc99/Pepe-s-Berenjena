@@ -61,6 +61,9 @@ namespace FarmIdle.Tests
         public readonly List<Season> Seasons = new List<Season>();
         public int ShopCompleteAfterSeason = -1;            // número de la temporada al cerrar la cual la tienda quedó completa (-1 = no llegó)
         public float TotalSeconds;                          // de bot, sumando las temporadas terminadas
+        public long PerksFullXp;                            // XP total con la que se llenan todos los perks (nivel tope + puntos extra)
+        public int PerksFullSeason = -1;                    // temporada en que se alcanzó (-1 = no se alcanzó)
+        public float PerksFullSeconds = -1f;                // de bot, desde la partida nueva
 
         private readonly GameConfig _config;
         private readonly int[] _levels;
@@ -89,6 +92,11 @@ namespace FarmIdle.Tests
             int done = 0, fertilizer = 0;
             long xp = 0L;
 
+            var curve = new LevelCurve(_config.LevelBaseXp, _config.MaxLevel);
+            int capacity = 0;
+            foreach (PerkData perk in _config.Perks) if (perk != null) capacity += perk.MaxPicks;
+            PerksFullXp = curve.XpForLevel(curve.MaxLevel) + Math.Max(0, capacity - (curve.MaxLevel - 1)) * curve.BonusPointXp;
+
             for (int number = 1; number <= seasons; number++)
             {
                 var start = new BalanceBot.SeasonStart
@@ -98,11 +106,17 @@ namespace FarmIdle.Tests
                     XpMultiplier = ShopValue(PrestigeShopKind.XpGain),
                     CoinsBonus = (long)ShopValue(PrestigeShopKind.StartCoins),
                     Fertilizer = fertilizer,
-                    Xp = xp
+                    Xp = xp,
+                    Season = done   // PrestigeManager.Seasons: 0 en la partida nueva; habilita las granjas de temporada
                 };
 
-                var bot = new BalanceBot(_config, null, start) { MaxSeconds = MaxSeasonSeconds };
+                var bot = new BalanceBot(_config, null, start) { MaxSeconds = MaxSeasonSeconds, XpTarget = PerksFullSeason < 0 ? PerksFullXp : -1L };
                 bot.Run();
+                if (PerksFullSeason < 0 && bot.XpTargetSeconds >= 0f)
+                {
+                    PerksFullSeason = number;
+                    PerksFullSeconds = TotalSeconds + bot.XpTargetSeconds;
+                }
 
                 var season = new Season
                 {
@@ -263,6 +277,10 @@ namespace FarmIdle.Tests
             text.AppendLine(ShopCompleteAfterSeason > 0
                 ? "Tienda completa al cerrar la temporada " + ShopCompleteAfterSeason + ": desde ahí las semillas se acumulan sin uso."
                 : "La tienda no se completó en " + Seasons.Count + " temporadas.");
+            text.AppendLine(PerksFullSeason > 0
+                ? string.Format("Perks llenos (XP {0}) en la temporada {1}, a los {2:0} min de juego real ({3:0.0} h).", PerksFullXp, PerksFullSeason,
+                    PerksFullSeconds * slowdown / 60f, PerksFullSeconds * slowdown / 3600f)
+                : "Perks sin llenar (XP " + PerksFullXp + ") en " + Seasons.Count + " temporadas.");
             return text.ToString();
         }
     }

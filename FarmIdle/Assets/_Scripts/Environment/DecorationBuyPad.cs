@@ -4,7 +4,7 @@ using UnityEngine;
 namespace FarmIdle
 {
     // El pad "Decorar" (F-17): parado encima un momento, compra la SIGUIENTE decoración de la granja (DecorationManager.TryBuyNext, que
-    // cobra por EconomyManager.TrySpend). Una compra por visita (DwellPad). Cerrado hasta abrir todas las zonas; sin monedas o con
+    // cobra por EconomyManager.TrySpend). Una compra por visita (DwellPad). Cerrado hasta comprar DecorationManager.MinZones zonas (3); sin monedas o con
     // todas compradas no actúa y no cobra. Muestra el nombre y el precio de la que viene.
     public sealed class DecorationBuyPad : DwellPad
     {
@@ -76,7 +76,7 @@ namespace FarmIdle
             }
             else if (!_decorations.IsUnlocked)
             {
-                _text.Append("<size=60%><color=#F0F0E0>").Append(Loc.Get("pad.deco_locked")).Append("</color></size>");
+                _text.Append("<size=60%><color=#F0F0E0>").Append(Loc.Format("pad.deco_locked", _decorations.MinZones)).Append("</color></size>");
             }
             else
             {

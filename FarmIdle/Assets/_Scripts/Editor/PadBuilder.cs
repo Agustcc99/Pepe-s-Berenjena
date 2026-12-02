@@ -41,10 +41,23 @@ namespace FarmIdle.EditorTools
             if (background)
             {
                 // Bandeja de madera con el fondo oscuro hundido (la barra dorada se ve "dentro").
-                mesh.AddBox(new Vector3(0f, 0.05f, 0f), new Vector3(FillWidth + 0.2f, 0.1f, 0.4f), Quaternion.identity, Palette.Wood);
-                mesh.AddBox(new Vector3(0f, 0.105f, 0f), new Vector3(FillWidth + 0.06f, 0.02f, 0.26f), Quaternion.identity, Palette.SoilDark);
+                // V-17: puntas redondeadas (medio cilindro a cada lado) y un borde claro arriba.
+                mesh.AddBox(new Vector3(0f, 0.05f, 0f), new Vector3(FillWidth + 0.06f, 0.1f, 0.4f), Quaternion.identity, Palette.Wood);
+                foreach (float side in new[] { -1f, 1f })
+                {
+                    mesh.AddCylinder(new Vector3(side * (FillWidth * 0.5f + 0.03f), 0.05f, 0f), 0.2f, 0.1f, 12, Quaternion.identity, Palette.Wood);
+                    mesh.AddCylinder(new Vector3(side * (FillWidth * 0.5f + 0.03f), 0.105f, 0f), 0.16f, 0.012f, 12, Quaternion.identity, Palette.WheatStraw);
+                }
+
+                mesh.AddBox(new Vector3(0f, 0.105f, 0f), new Vector3(FillWidth + 0.06f, 0.012f, 0.32f), Quaternion.identity, Palette.WheatStraw);
+                mesh.AddBox(new Vector3(0f, 0.11f, 0f), new Vector3(FillWidth + 0.02f, 0.02f, 0.24f), Quaternion.identity, Palette.SoilDark);
             }
-            else mesh.AddBox(new Vector3(FillWidth * 0.5f, 0.1f, 0f), new Vector3(FillWidth, 0.1f, 0.22f), Quaternion.identity, Palette.WheatGold);
+            else
+            {
+                // La barra dorada con una franja de brillo arriba (se estira en X junto con la barra).
+                mesh.AddBox(new Vector3(FillWidth * 0.5f, 0.1f, 0f), new Vector3(FillWidth, 0.1f, 0.2f), Quaternion.identity, Palette.WheatGold);
+                mesh.AddBox(new Vector3(FillWidth * 0.5f, 0.152f, 0.035f), new Vector3(FillWidth, 0.006f, 0.06f), Quaternion.identity, CropShapes.Kernel);
+            }
 
             return mesh;
         }
@@ -81,8 +94,10 @@ namespace FarmIdle.EditorTools
             {
                 foreach (float sz in new[] { -1f, 1f })
                 {
-                    mesh.AddBox(new Vector3(sx * corner, 0.16f, sz * corner), new Vector3(0.34f, 0.32f, 0.34f), none, frameColor);
-                    mesh.AddBox(new Vector3(sx * corner, 0.335f, sz * corner), new Vector3(0.24f, 0.05f, 0.24f), none, accent);
+                    // V-17: poste redondo (octógono) con un aro claro y una tapa en cúpula del color del pad, en vez de un taco cúbico.
+                    mesh.AddCylinder(new Vector3(sx * corner, 0.15f, sz * corner), 0.18f, 0.3f, 8, none, frameColor);
+                    mesh.AddCylinder(new Vector3(sx * corner, 0.31f, sz * corner), 0.19f, 0.04f, 8, none, Palette.WheatStraw);
+                    mesh.AddEllipsoid(new Vector3(sx * corner, 0.33f, sz * corner), new Vector3(0.14f, 0.1f, 0.14f), none, 4, 8, accent);
 
                     // Rombo de color en cada esquina del tablero (afuera del aro).
                     mesh.AddBox(new Vector3(sx * diamond, PadTop + 0.006f, sz * diamond), new Vector3(0.26f, 0.012f, 0.26f), Quaternion.Euler(0f, 45f, 0f), accent);
@@ -91,8 +106,11 @@ namespace FarmIdle.EditorTools
             }
 
             if (!ring) return;
-            mesh.AddCylinder(new Vector3(0f, PadTop + 0.01f, 0f), ringRadius, 0.02f, 20, none, accent);
-            mesh.AddCylinder(new Vector3(0f, PadTop + 0.02f, 0f), ringRadius - 0.14f, 0.02f, 20, none, Palette.Cream);
+            // V-17: aro de 32 lados (antes 20, se veía poligonal de cerca) con un filete claro adentro.
+            mesh.AddCylinder(new Vector3(0f, PadTop + 0.01f, 0f), ringRadius, 0.02f, 32, none, accent);
+            mesh.AddCylinder(new Vector3(0f, PadTop + 0.02f, 0f), ringRadius - 0.14f, 0.02f, 32, none, Palette.Cream);
+            mesh.AddCylinder(new Vector3(0f, PadTop + 0.025f, 0f), ringRadius - 0.2f, 0.02f, 32, none, accent);
+            mesh.AddCylinder(new Vector3(0f, PadTop + 0.03f, 0f), ringRadius - 0.23f, 0.02f, 32, none, Palette.Cream);
         }
 
         // El pad en sí: objeto con su trigger, su modelo, la barra de progreso y el cartel. Todavía sin cablear (eso es WirePadCommon).

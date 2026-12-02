@@ -178,6 +178,11 @@ namespace FarmIdle
             OfferManager offers = AddService<OfferManager>(root.transform);
             offers.Initialize(config);
 
+            // El portal web (D-03) escucha el estado del juego para avisarle cuándo empieza y cuándo se corta, y lee el silencio del portal
+            // (muteAudio): va antes del audio, que lo escucha.
+            PortalManager portal = AddService<PortalManager>(root.transform);
+            portal.Initialize();
+
             // El audio (Fase 9) escucha a todos los demás, así que va último.
             AudioManager audioManager = AddService<AudioManager>(root.transform);
             audioManager.Initialize(config);
@@ -189,10 +194,6 @@ namespace FarmIdle
             // La analítica (N-01) también escucha a todos los demás y no cambia nada del juego: va después del audio.
             AnalyticsManager analytics = AddService<AnalyticsManager>(root.transform);
             analytics.Initialize();
-
-            // El portal web (D-03) solo escucha el estado del juego para avisarle cuándo empieza y cuándo se corta.
-            PortalManager portal = AddService<PortalManager>(root.transform);
-            portal.Initialize();
 
             // Cuida la fluidez en celulares lentos (baja la resolución y después los FPS); no hace nada en el Editor.
             AddService<AdaptiveQuality>(root.transform);

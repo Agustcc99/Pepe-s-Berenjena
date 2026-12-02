@@ -15,8 +15,9 @@ namespace FarmIdle
     //     le permite al navegador reproducir audio) y sigue hasta cerrar.
     //   - Mezcla por categorías: la ganancia de la música y la de los efectos salen de SettingsManager (volumen general x categoría,
     //     con mute). Se reaplican al cambiar un ajuste.
-    //   - Silencio: en Paused, en AdShowing (el anuncio trae su propio sonido) y al perder el foco la app entera se calla con
-    //     AudioListener.pause (Time.timeScale = 0 no calla el audio).
+    //   - Silencio: en Paused, en AdShowing una vez que el video empezó de verdad (AdsManager.AwaitingPlayback: en la web, el aviso "started"
+    //     del portal; CrazyGames pide no callar al pedir), cuando el portal lo pide (PortalManager.PortalMuted: muteAudio de CrazyGames)
+    //     y al perder el foco la app entera se calla con AudioListener.pause (Time.timeScale = 0 no calla el audio).
     //   - Sin AudioBank, sin clips o sin ganancia no pasa nada: el juego anda igual, sin sonido.
     public sealed class AudioManager : MonoBehaviour
     {
@@ -56,6 +57,7 @@ namespace FarmIdle
         private FertilizerManager _fertilizer;
         private BuffManager _buffs;
         private AdsManager _ads;
+        private PortalManager _portal;
         private OfferManager _offers;
         private TutorialManager _tutorial;
         private DecorationManager _decorations;
@@ -167,7 +169,11 @@ namespace FarmIdle
             {
                 _ads.AdFinished += OnAdFinished;
                 _ads.RequestRejected += OnAdRejected;
+                _ads.AdPlaybackStarted += OnAdPlaybackStarted;
             }
+
+            _portal = PortalManager.Instance;
+            if (_portal != null) _portal.PortalMuteChanged += OnPortalMuteChanged;
 
             _offers = OfferManager.Instance;
             if (_offers != null) _offers.OfferStarted += OnOfferStarted;
@@ -214,7 +220,10 @@ namespace FarmIdle
             {
                 _ads.AdFinished -= OnAdFinished;
                 _ads.RequestRejected -= OnAdRejected;
+                _ads.AdPlaybackStarted -= OnAdPlaybackStarted;
             }
+
+            if (_portal != null) _portal.PortalMuteChanged -= OnPortalMuteChanged;
 
             if (_offers != null) _offers.OfferStarted -= OnOfferStarted;
             if (_tutorial != null) _tutorial.StepChanged -= OnTutorialStep;
@@ -341,8 +350,28 @@ namespace FarmIdle
         {
             if (current != GameState.Boot) ActivateSources();
 
-            _gameSilenced = current == GameState.Paused || current == GameState.AdShowing;
+            _gameSilenced = IsSilencedState(current);
             if (current == GameState.Playing) StartMusic();
+            ApplyListenerPause();
+        }
+
+        // En AdShowing se calla, salvo mientras AdsManager espera que el video empiece de verdad (la web, hasta el aviso "started").
+        private bool IsSilencedState(GameState state)
+        {
+            if (state == GameState.Paused) return true;
+            return state == GameState.AdShowing && (_ads == null || !_ads.AwaitingPlayback);
+        }
+
+        private void OnAdPlaybackStarted()
+        {
+            if (_game == null) return;
+
+            _gameSilenced = IsSilencedState(_game.State);
+            ApplyListenerPause();
+        }
+
+        private void OnPortalMuteChanged(bool muted)
+        {
             ApplyListenerPause();
         }
 
@@ -360,7 +389,7 @@ namespace FarmIdle
 
         private void ApplyListenerPause()
         {
-            AudioListener.pause = _gameSilenced || !_focused;
+            AudioListener.pause = _gameSilenced || !_focused || (_portal != null && _portal.PortalMuted);
         }
 
         // Con el arranque automático de la web la música se pide antes de que el jugador toque nada, y el navegador la deja muda hasta

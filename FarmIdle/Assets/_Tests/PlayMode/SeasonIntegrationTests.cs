@@ -133,7 +133,7 @@ namespace FarmIdle.Tests
             Assert.IsTrue(Backdrop.activeSelf);
 
             string body = Backdrop.transform.Find("Card/Body").GetComponent<TMP_Text>().text;
-            StringAssert.Contains("x1,25", body, "Lo que pasa a pagar la venta (en español, con coma).");
+            StringAssert.Contains("x1,4", body, "Lo que pasa a pagar la venta (en español, con coma; paso 0,40 desde la auditoría 2026-12).");
             StringAssert.Contains("ahora x1", body);
 
             ButtonNamed("SeasonNoButton").onClick.Invoke();

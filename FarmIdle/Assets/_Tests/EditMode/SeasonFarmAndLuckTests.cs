@@ -100,7 +100,7 @@ namespace FarmIdle.Tests
             progression.Restore(Bought(BaseZones()));
             Assert.IsTrue(prestige.IsReady, "Sin la granja de temporada, la temporada 0 ya está completa.");
 
-            // El pad de decoraciones se abre con todas las zonas que existen: la granja de temporada que no apareció no lo traba.
+            // El pad de decoraciones está abierto (pide 3 zonas, hallazgo 1a) y la granja de temporada que no apareció no cuenta como zona disponible.
             var decorations = Create<DecorationManager>();
             decorations.Initialize(_config);
             Assert.AreEqual(BaseZones().Length, progression.AvailableZoneCount);

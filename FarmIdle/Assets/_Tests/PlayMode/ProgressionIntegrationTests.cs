@@ -131,8 +131,8 @@ namespace FarmIdle.Tests
             StringAssert.Contains("Progreso: zonas 0/5", debug);
             StringAssert.Contains("Moch 0/3", debug);   // F-04: Mochila (30 lugares) y Velocidad (tope x1,5) se quedan en 3 niveles
             StringAssert.Contains("Vel 0/3", debug);
-            StringAssert.Contains("Crec 0/6", debug);
-            StringAssert.Contains("Prec 0/6", debug);
+            StringAssert.Contains("Crec 0/9", debug);
+            StringAssert.Contains("Prec 0/9", debug);
         }
 
         // Los tests de nivel de la escena real usan RealXp: tiene que coincidir con el levelBaseXp del GameConfig del juego (B-02).
@@ -230,7 +230,9 @@ namespace FarmIdle.Tests
             PoolManager.Instance.TryGetStats(feedback.CoinPrefab, out PoolStats coinStats);
             createdBefore[feedback.CoinPrefab] = coinStats.Created;
 
-            // 1) Se vende: una cosecha de trigo, caminando, y al pad. Sin mejoras paga el precio base.
+            // 1) Se vende: una cosecha de trigo, caminando, y al pad. Sin mejoras paga el precio base. Sin cultivo del día (IN-02): depende
+            // de la fecha y el 2026-12-01 tocó el trigo (+50 %). Al abrir la zona vuelve: las ventas de más abajo cuentan con FinalPrice(precio, id).
+            economy.Pricing.SetDailyCrop("", 0f);
             yield return FieldIntegrationTests.WalkTo(player, plots[1].transform.position);   // siembra
             plots[1].Tick(100f);                                                                 // madura; el jugador sigue encima
             yield return WaitFor(() => backpack.Count >= 1, 4f);
@@ -281,7 +283,7 @@ namespace FarmIdle.Tests
             yield return WaitFor(() => backpack.Count >= 1, 4f);
             Assert.GreaterOrEqual(backpack.Count, 1);
             long expectedCoins = 0;
-            foreach (CropData crop in backpack.Items) expectedCoins += economy.Pricing.FinalPrice(crop.SellPrice);
+            foreach (CropData crop in backpack.Items) expectedCoins += economy.Pricing.FinalPrice(crop.SellPrice, crop.Id);   // con el cultivo del día (IN-02), que volvió al abrir la zona
             long soldBefore = economy.SoldCoins;
             yield return FieldIntegrationTests.WalkTo(player, sellZone.transform.position);
             yield return WaitFor(() => backpack.Count == 0, 4f);
@@ -309,8 +311,8 @@ namespace FarmIdle.Tests
             StringAssert.Contains("zonas 1/5", debug);
             StringAssert.Contains("Moch 1/3", debug);
             StringAssert.Contains("Vel 1/3", debug);
-            StringAssert.Contains("Prec 1/6", debug);
-            StringAssert.Contains("Crec 0/6", debug);
+            StringAssert.Contains("Prec 1/9", debug);
+            StringAssert.Contains("Crec 0/9", debug);
 
             // 4) Ni una planta, un producto o una moneda creados durante el juego (ni al abrir la zona ni al crecer la mochila).
             yield return new WaitForSecondsRealtime(1f);

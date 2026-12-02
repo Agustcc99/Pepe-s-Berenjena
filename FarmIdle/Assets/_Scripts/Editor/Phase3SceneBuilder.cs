@@ -156,14 +156,31 @@ namespace FarmIdle.EditorTools
         // Marco de madera con tierra clara adentro. Con el borde más alto que la tierra se lee como "parcela".
         private static PaletteMeshBuilder BuildSoil()
         {
+            // V-18: tierra arada (surcos redondeados claros sobre el fondo oscuro) y marco de tablas con postes redondos en las esquinas.
             var mesh = new PaletteMeshBuilder();
-            mesh.AddBox(new Vector3(0f, SoilTop * 0.5f, 0f), new Vector3(1.76f, SoilTop, 1.76f), Quaternion.identity, Palette.SoilLight);
+            Quaternion none = Quaternion.identity;
+            Quaternion alongX = Quaternion.Euler(0f, 0f, 90f);
+            mesh.AddBox(new Vector3(0f, SoilTop * 0.5f - 0.02f, 0f), new Vector3(1.76f, SoilTop - 0.04f, 1.76f), none, Palette.SoilDark);
+            foreach (float z in new[] { -0.58f, 0f, 0.58f })
+            {
+                mesh.AddCylinder(new Vector3(0f, SoilTop - 0.07f, z), 0.17f, 1.72f, 10, alongX, Palette.SoilLight);   // surco
+            }
 
-            const float frameHeight = 0.16f;
-            mesh.AddBox(new Vector3(0f, frameHeight * 0.5f, 0.94f), new Vector3(2f, frameHeight, 0.12f), Quaternion.identity, Palette.Wood);
-            mesh.AddBox(new Vector3(0f, frameHeight * 0.5f, -0.94f), new Vector3(2f, frameHeight, 0.12f), Quaternion.identity, Palette.Wood);
-            mesh.AddBox(new Vector3(0.94f, frameHeight * 0.5f, 0f), new Vector3(0.12f, frameHeight, 1.76f), Quaternion.identity, Palette.Wood);
-            mesh.AddBox(new Vector3(-0.94f, frameHeight * 0.5f, 0f), new Vector3(0.12f, frameHeight, 1.76f), Quaternion.identity, Palette.Wood);
+            const float frameHeight = 0.17f;
+            foreach (float side in new[] { -1f, 1f })
+            {
+                mesh.AddBox(new Vector3(0f, frameHeight * 0.5f, side * 0.94f), new Vector3(1.86f, frameHeight, 0.12f), none, Palette.Wood);
+                mesh.AddBox(new Vector3(side * 0.94f, frameHeight * 0.5f, 0f), new Vector3(0.12f, frameHeight, 1.76f), none, Palette.Wood);
+                mesh.AddBox(new Vector3(0f, frameHeight + 0.01f, side * 0.94f), new Vector3(1.8f, 0.02f, 0.14f), none, Palette.WheatStraw);   // canto claro
+                mesh.AddBox(new Vector3(side * 0.94f, frameHeight + 0.01f, 0f), new Vector3(0.14f, 0.02f, 1.74f), none, Palette.WheatStraw);
+                foreach (float other in new[] { -1f, 1f })
+                {
+                    var corner = new Vector3(side * 0.94f, 0f, other * 0.94f);
+                    mesh.AddCylinder(corner + Vector3.up * 0.12f, 0.1f, 0.24f, 8, none, Palette.Wood);                  // poste
+                    mesh.AddCylinder(corner + Vector3.up * 0.25f, 0.105f, 0.03f, 8, none, Palette.WheatStraw);         // tapa
+                }
+            }
+
             return mesh;
         }
 
@@ -252,151 +269,145 @@ namespace FarmIdle.EditorTools
             return mesh;
         }
 
-        // Calabaza (cultivo de la zona dorada, Fase 6; provisoria hasta que haya un modelo de Kenney): mientras crece, una mata de
-        // hojas anchas con el brote; al madurar, tres calabazas anaranjadas con gajos oscuros y tallito.
+        // V-16: los cinco cultivos sin arte de Kenney usan las formas de CropShapes (las mismas del producto que se cosecha).
+        // Hojas en abanico: 'count' hojas planas que salen de la base, levantadas 'pitch' grados, alternando los dos verdes.
+        private static void LeafFan(PaletteMeshBuilder mesh, Vector3 basePoint, int count, float startAngle, float pitch, float length, float width)
+        {
+            for (int leaf = 0; leaf < count; leaf++)
+            {
+                Quaternion rotation = Quaternion.Euler(-pitch, startAngle + leaf * 360f / count, 0f);
+                CropShapes.Leaf(mesh, basePoint, rotation, length, width, leaf % 2 == 0 ? Palette.LeafLight : Palette.LeafDark);
+            }
+        }
+
+        // Palito recto (tallo, rama) de 'from' a 'to'.
+        private static void Stick(PaletteMeshBuilder mesh, Vector3 from, Vector3 to, float radius, int color)
+        {
+            Vector3 axis = to - from;
+            mesh.AddCylinder((from + to) * 0.5f, radius, axis.magnitude, 6, Quaternion.FromToRotation(Vector3.up, axis.normalized), color);
+        }
+
+        // Calabaza (zona dorada): mata de hojas anchas; al madurar, tres calabazas de gajos con tallo curvo.
         private static PaletteMeshBuilder BuildPumpkin(bool ready)
         {
             var mesh = new PaletteMeshBuilder();
-
-            // Hojas anchas y chatas que salen en abanico de la base.
-            for (int leaf = 0; leaf < 6; leaf++)
-            {
-                Quaternion rotation = Quaternion.Euler(0f, leaf * 60f + 10f, 0f) * Quaternion.Euler(0f, 0f, -20f);
-                int color = leaf % 2 == 0 ? Palette.LeafLight : Palette.LeafDark;
-                mesh.AddStanding(new Vector3(0f, 0.02f, 0f) + Quaternion.Euler(0f, leaf * 60f + 10f, 0f) * new Vector3(0.12f, 0f, 0f),
-                    new Vector3(0.42f, ready ? 0.05f : 0.06f, 0.3f), rotation, color);
-            }
+            LeafFan(mesh, new Vector3(0f, 0.03f, 0f), 6, 10f, ready ? 12f : 25f, ready ? 0.5f : 0.36f, ready ? 0.36f : 0.26f);
 
             if (!ready)
             {
-                mesh.AddSphere(new Vector3(0f, 0.2f, 0f), 0.17f, Palette.LeafLight);
+                mesh.AddEllipsoid(new Vector3(0f, 0.16f, 0f), new Vector3(0.12f, 0.1f, 0.12f), Quaternion.identity, 4, 8, Palette.LeafLight);
                 return mesh;
             }
 
             // (x, z, radio) de cada calabaza.
-            Vector3[] pumpkins = { new Vector3(0f, 0f, 0.34f), new Vector3(0.52f, 0.34f, 0.24f), new Vector3(-0.5f, -0.3f, 0.26f) };
-            foreach (Vector3 pumpkin in pumpkins)
+            Vector3[] pumpkins = { new Vector3(0f, 0.02f, 0.34f), new Vector3(0.52f, 0.36f, 0.24f), new Vector3(-0.5f, -0.32f, 0.26f) };
+            for (int i = 0; i < pumpkins.Length; i++)
             {
-                float radius = pumpkin.z;
-                var center = new Vector3(pumpkin.x, radius * 0.95f, pumpkin.y);
-                mesh.AddSphere(center, radius, Palette.CarrotOrange);
-                mesh.AddSphere(center + new Vector3(radius * 0.55f, -radius * 0.05f, 0f), radius * 0.78f, Palette.CarrotDark);
-                mesh.AddSphere(center + new Vector3(-radius * 0.55f, -radius * 0.05f, 0f), radius * 0.78f, Palette.CarrotDark);
-                mesh.AddSphere(center + new Vector3(0f, 0f, radius * 0.1f), radius * 0.9f, Palette.CarrotOrange);
-                mesh.AddBox(center + new Vector3(0f, radius * 0.95f, 0f), new Vector3(0.08f, 0.16f, 0.08f), Quaternion.identity, Palette.LeafDark);
+                float radius = pumpkins[i].z;
+                CropShapes.Pumpkin(mesh, new Vector3(pumpkins[i].x, radius * 0.8f, pumpkins[i].y), Quaternion.Euler(0f, i * 70f + 20f, 0f), radius);
             }
 
             return mesh;
         }
 
-        // Maíz (F-01, tier 5; provisorio): cuatro cañas con hojas largas que se abren; al madurar, más altas y con mazorcas
-        // doradas envueltas en hojas claras.
+        // Maíz: cuatro cañas con hojas largas que se arquean; al madurar, más altas, con un choclo envuelto en chalas y la espiga arriba.
         private static PaletteMeshBuilder BuildCorn(bool ready)
         {
             var mesh = new PaletteMeshBuilder();
             Vector3[] stalks = { new Vector3(0.28f, 0.2f, 1f), new Vector3(-0.3f, 0.1f, 0.9f), new Vector3(0.1f, -0.32f, 1.05f), new Vector3(-0.14f, 0.34f, 0.85f) };   // x, z, escala
 
-            foreach (Vector3 stalk in stalks)
+            for (int s = 0; s < stalks.Length; s++)
             {
-                float height = (ready ? 1.05f : 0.55f) * stalk.z;
+                Vector3 stalk = stalks[s];
+                float height = (ready ? 1.1f : 0.55f) * stalk.z;
                 var origin = new Vector3(stalk.x, 0f, stalk.y);
-                mesh.AddStanding(origin, new Vector3(0.08f, height, 0.08f), Quaternion.identity, Palette.LeafDark);
+                Stick(mesh, origin, origin + new Vector3(0f, height, 0f), 0.04f, Palette.LeafDark);
 
-                for (int leaf = 0; leaf < 3; leaf++)
+                for (int leaf = 0; leaf < 4; leaf++)
                 {
-                    Quaternion rotation = Quaternion.Euler(0f, leaf * 120f + stalk.x * 90f, 0f) * Quaternion.Euler(52f, 0f, 0f);
-                    mesh.AddStanding(origin + new Vector3(0f, height * (0.35f + leaf * 0.2f), 0f), new Vector3(0.1f, 0.38f * stalk.z, 0.025f), rotation, leaf % 2 == 0 ? Palette.LeafLight : Palette.LeafDark);
+                    Quaternion rotation = Quaternion.Euler(-30f + leaf * 7f, s * 47f + leaf * 100f, 0f);
+                    CropShapes.Leaf(mesh, origin + new Vector3(0f, height * (0.18f + leaf * 0.19f), 0f), rotation, 0.5f * stalk.z, 0.14f, leaf % 2 == 0 ? Palette.LeafLight : Palette.LeafDark);
                 }
 
-                if (ready)
+                if (!ready) continue;
+
+                float yaw = s * 47f + 60f;
+                Vector3 side = Quaternion.Euler(0f, yaw, 0f) * new Vector3(0.05f, 0f, 0f);
+                CropShapes.Corn(mesh, origin + side + new Vector3(0f, height * 0.4f, 0f), Quaternion.Euler(0f, yaw, -24f), 0.4f * stalk.z);
+
+                Vector3 top = origin + new Vector3(0f, height, 0f);
+                for (int tassel = 0; tassel < 3; tassel++)
                 {
-                    var cob = origin + new Vector3(0.1f, height * 0.55f, 0f);
-                    mesh.AddCylinder(cob, 0.07f, 0.3f, 8, Quaternion.identity, Palette.WheatGold);
-                    mesh.AddBox(cob + new Vector3(0.02f, 0f, 0f), new Vector3(0.05f, 0.24f, 0.1f), Quaternion.identity, Palette.LeafLight);
+                    Quaternion spread = Quaternion.Euler(0f, tassel * 120f + s * 30f, 28f);
+                    mesh.AddCone(top, 0.025f, top + spread * new Vector3(0f, 0.18f, 0f), 4, Palette.WheatStraw);
                 }
             }
 
             return mesh;
         }
 
-        // Berenjena (F-01, tier 6; provisoria): mata baja de hojas; al madurar, cuelgan cuatro berenjenas violetas grandes (gordas
-        // arriba, afinadas hacia abajo) con capuchón verde, por fuera de las hojas para que se lean desde la cámara (playtest Q-01).
+        // Berenjena: mata baja de hojas anchas; al madurar, cuelgan cuatro berenjenas de ramitas, por fuera de las hojas para que
+        // se lean desde la cámara (playtest Q-01).
         private static PaletteMeshBuilder BuildEggplant(bool ready)
         {
             var mesh = new PaletteMeshBuilder();
-            mesh.AddBox(new Vector3(0f, 0.14f, 0f), new Vector3(0.46f, 0.28f, 0.46f), Quaternion.Euler(0f, 15f, 0f), Palette.LeafDark);
-            mesh.AddBox(new Vector3(0f, 0.38f, 0f), new Vector3(0.3f, 0.22f, 0.3f), Quaternion.Euler(0f, 45f, 0f), Palette.LeafLight);
+            LeafFan(mesh, new Vector3(0f, 0.12f, 0f), 5, 0f, 30f, ready ? 0.42f : 0.32f, ready ? 0.3f : 0.22f);
+            LeafFan(mesh, new Vector3(0f, 0.3f, 0f), 4, 45f, 50f, ready ? 0.32f : 0.24f, ready ? 0.24f : 0.18f);
 
             if (!ready) return mesh;
 
-            Vector2[] fruits = { new Vector2(0.52f, 0.1f), new Vector2(-0.52f, 0.0f), new Vector2(0.2f, -0.52f), new Vector2(-0.2f, 0.5f) };
-            foreach (Vector2 fruit in fruits)
+            Vector2[] fruits = { new Vector2(0.5f, 0.1f), new Vector2(-0.5f, 0.0f), new Vector2(0.18f, -0.5f), new Vector2(-0.2f, 0.48f) };
+            for (int i = 0; i < fruits.Length; i++)
             {
-                var top = new Vector3(fruit.x, 0.82f, fruit.y);
-                mesh.AddBox(top + new Vector3(0f, 0.2f, 0f), new Vector3(0.05f, 0.14f, 0.05f), Quaternion.identity, Palette.LeafDark);                       // rabito
-                mesh.AddBox(top + new Vector3(0f, 0.08f, 0f), new Vector3(0.3f, 0.07f, 0.3f), Quaternion.Euler(0f, 30f, 0f), Palette.LeafDark);             // capuchón
-                mesh.AddSphere(top, 0.19f, Palette.Purple);
-                mesh.AddCone(top, 0.19f, top + new Vector3(0f, -0.5f, 0f), 8, Palette.Purple);
+                var stem = new Vector3(fruits[i].x, 0.86f, fruits[i].y);
+                Stick(mesh, new Vector3(fruits[i].x * 0.3f, 0.36f, fruits[i].y * 0.3f), stem + new Vector3(0f, 0.1f, 0f), 0.025f, Palette.LeafDark);
+                CropShapes.Eggplant(mesh, stem, Quaternion.Euler(0f, i * 90f, i % 2 == 0 ? 8f : -8f), 0.5f);
             }
 
             return mesh;
         }
 
-        // Sandía (F-01, tier 7; provisoria): hojas anchas con el brote, como la calabaza; al madurar, dos sandías de gajos
-        // verdes con un corte rojo arriba.
+        // Sandía: hojas anchas como la calabaza; al madurar, dos sandías rayadas.
         private static PaletteMeshBuilder BuildWatermelon(bool ready)
         {
             var mesh = new PaletteMeshBuilder();
-
-            for (int leaf = 0; leaf < 6; leaf++)
-            {
-                Quaternion rotation = Quaternion.Euler(0f, leaf * 60f + 25f, 0f) * Quaternion.Euler(0f, 0f, -18f);
-                mesh.AddStanding(new Vector3(0f, 0.02f, 0f) + Quaternion.Euler(0f, leaf * 60f + 25f, 0f) * new Vector3(0.12f, 0f, 0f),
-                    new Vector3(0.4f, ready ? 0.05f : 0.06f, 0.28f), rotation, leaf % 2 == 0 ? Palette.LeafDark : Palette.LeafLight);
-            }
+            LeafFan(mesh, new Vector3(0f, 0.03f, 0f), 6, 25f, ready ? 22f : 25f, ready ? 0.52f : 0.34f, ready ? 0.34f : 0.26f);
 
             if (!ready)
             {
-                mesh.AddSphere(new Vector3(0f, 0.2f, 0f), 0.16f, Palette.LeafDark);
+                CropShapes.Watermelon(mesh, new Vector3(0f, 0.11f, 0f), Quaternion.Euler(0f, 30f, 0f), 0.09f);
                 return mesh;
             }
 
-            Vector3[] melons = { new Vector3(-0.12f, -0.1f, 0.44f), new Vector3(0.5f, 0.38f, 0.3f) };   // x, z, radio
-            foreach (Vector3 melon in melons)
+            Vector3[] melons = { new Vector3(-0.12f, -0.1f, 0.3f), new Vector3(0.5f, 0.38f, 0.22f) };   // x, z, radio
+            for (int i = 0; i < melons.Length; i++)
             {
-                float radius = melon.z;
-                var center = new Vector3(melon.x, radius * 0.95f, melon.y);
-                mesh.AddSphere(center, radius, Palette.LeafDark);
-                mesh.AddSphere(center + new Vector3(radius * 0.5f, 0f, 0f), radius * 0.8f, Palette.LeafLight);
-                mesh.AddSphere(center + new Vector3(-radius * 0.5f, 0f, 0f), radius * 0.8f, Palette.LeafLight);
-                mesh.AddBox(center + new Vector3(0f, radius * 0.98f, 0f), new Vector3(0.05f, 0.1f, 0.05f), Quaternion.identity, Palette.Wood);   // rabito (sin corte rojo: se veía como un cuadrado suelto)
+                float radius = melons[i].z;
+                CropShapes.Watermelon(mesh, new Vector3(melons[i].x, radius * 0.95f, melons[i].y), Quaternion.Euler(0f, i * 75f - 20f, 0f), radius);
             }
 
             return mesh;
         }
 
-        // Girasol (F-01, tier 8; provisorio): tallo con dos hojas; al madurar, flor grande de pétalos dorados y centro marrón,
-        // inclinada hacia la cámara.
+        // Girasol: tallo con dos hojas grandes; al madurar, la flor de doble corona de pétalos, inclinada hacia la cámara.
         private static PaletteMeshBuilder BuildSunflower(bool ready)
         {
             var mesh = new PaletteMeshBuilder();
             float height = ready ? 1.1f : 0.5f;
-            mesh.AddStanding(Vector3.zero, new Vector3(0.1f, height, 0.1f), Quaternion.identity, Palette.LeafDark);
-            mesh.AddStanding(new Vector3(0f, height * 0.3f, 0f), new Vector3(0.32f, 0.05f, 0.18f), Quaternion.Euler(0f, 0f, -25f), Palette.LeafLight);
-            mesh.AddStanding(new Vector3(0f, height * 0.5f, 0f), new Vector3(0.32f, 0.05f, 0.18f), Quaternion.Euler(0f, 180f, -25f), Palette.LeafLight);
+            Stick(mesh, Vector3.zero, new Vector3(0f, height, 0f), 0.05f, Palette.LeafDark);
+            CropShapes.Leaf(mesh, new Vector3(0f, height * 0.3f, 0f), Quaternion.Euler(-20f, 90f, 0f), ready ? 0.38f : 0.26f, ready ? 0.26f : 0.18f, Palette.LeafLight);
+            CropShapes.Leaf(mesh, new Vector3(0f, height * 0.55f, 0f), Quaternion.Euler(-20f, 270f, 0f), ready ? 0.34f : 0.24f, ready ? 0.24f : 0.16f, Palette.LeafDark);
 
             if (!ready)
             {
-                mesh.AddSphere(new Vector3(0f, height + 0.04f, 0f), 0.1f, Palette.LeafLight);
+                mesh.AddEllipsoid(new Vector3(0f, height + 0.05f, 0f), new Vector3(0.1f, 0.08f, 0.1f), Quaternion.identity, 4, 8, Palette.LeafLight);
                 return mesh;
             }
 
-            Quaternion tilt = Quaternion.Euler(-35f, 0f, 0f);
-            var head = new Vector3(0f, height + 0.05f, 0f);
-            mesh.AddCylinder(head, 0.36f, 0.06f, 14, tilt, Palette.WheatGold);
-            mesh.AddCylinder(head + tilt * new Vector3(0f, 0.03f, 0f), 0.19f, 0.07f, 12, tilt, Palette.Wood);
+            CropShapes.SunflowerHead(mesh, new Vector3(0f, height + 0.06f, -0.04f), Quaternion.Euler(-40f, 0f, 0f), 0.36f);
             return mesh;
         }
+
 
         // ---------- Escena ----------
 

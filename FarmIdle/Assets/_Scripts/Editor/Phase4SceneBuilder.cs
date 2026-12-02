@@ -123,20 +123,11 @@ namespace FarmIdle.EditorTools
             return mesh;
         }
 
-        // Atado de trigo: cinco tallos de paja acostados, con las espigas doradas en una punta y un lazo de madera.
+        // V-16: atado de trigo de siete tallos en abanico con espigas facetadas y lazo rojo (CropShapes).
         private static PaletteMeshBuilder BuildWheatBundle()
         {
             var mesh = new PaletteMeshBuilder();
-            Vector2[] stalks = { new Vector2(0f, 0f), new Vector2(0.05f, 0.045f), new Vector2(0.05f, -0.045f), new Vector2(-0.05f, 0.045f), new Vector2(-0.05f, -0.045f) };   // (y, z)
-
-            foreach (Vector2 stalk in stalks)
-            {
-                mesh.AddBox(new Vector3(-0.06f, stalk.x, stalk.y), new Vector3(0.46f, 0.05f, 0.05f), Quaternion.identity, Palette.WheatStraw);
-                mesh.AddBox(new Vector3(0.24f, stalk.x, stalk.y), new Vector3(0.14f, 0.06f, 0.06f), Quaternion.identity, Palette.WheatGold);
-            }
-
-            mesh.AddCone(new Vector3(0.31f, 0f, 0f), 0.035f, new Vector3(0.37f, 0f, 0f), 4, Palette.WheatGold);
-            mesh.AddBox(new Vector3(-0.02f, 0f, 0f), new Vector3(0.06f, 0.17f, 0.16f), Quaternion.identity, Palette.Wood);
+            CropShapes.WheatBundle(mesh, Vector3.zero, Quaternion.identity, 0.85f);
             return mesh;
         }
 
@@ -168,59 +159,41 @@ namespace FarmIdle.EditorTools
             return mesh;
         }
 
-        // Calabaza (provisoria, Fase 6): cuerpo anaranjado con dos gajos oscuros a los lados y un tallito verde.
+        // V-16: el resto sale de CropShapes, las mismas formas que la planta madura. Todos acostados a lo largo de X y centrados.
         private static PaletteMeshBuilder BuildPumpkin()
         {
             var mesh = new PaletteMeshBuilder();
-            mesh.AddSphere(Vector3.zero, 0.13f, Palette.CarrotOrange);
-            mesh.AddSphere(new Vector3(0f, 0f, 0.075f), 0.1f, Palette.CarrotDark);
-            mesh.AddSphere(new Vector3(0f, 0f, -0.075f), 0.1f, Palette.CarrotDark);
-            mesh.AddSphere(Vector3.zero, 0.125f, Palette.CarrotOrange);
-            mesh.AddBox(new Vector3(0f, 0.13f, 0f), new Vector3(0.04f, 0.06f, 0.04f), Quaternion.identity, Palette.LeafDark);
+            CropShapes.Pumpkin(mesh, new Vector3(0f, -0.02f, 0f), Quaternion.identity, 0.125f);
             return mesh;
         }
 
-        // Maíz (F-01, provisorio): mazorca dorada acostada con hojas claras en la base.
         private static PaletteMeshBuilder BuildCorn()
         {
             var mesh = new PaletteMeshBuilder();
-            Quaternion along = Quaternion.Euler(0f, 0f, 90f);
-            mesh.AddCylinder(new Vector3(0.03f, 0f, 0f), 0.065f, 0.28f, 8, along, Palette.WheatGold);
-            mesh.AddBox(new Vector3(-0.08f, 0f, 0.05f), new Vector3(0.16f, 0.05f, 0.05f), Quaternion.Euler(0f, 15f, 0f), Palette.LeafLight);
-            mesh.AddBox(new Vector3(-0.08f, 0f, -0.05f), new Vector3(0.16f, 0.05f, 0.05f), Quaternion.Euler(0f, -15f, 0f), Palette.LeafDark);
+            CropShapes.Corn(mesh, new Vector3(-0.12f, 0f, 0f), Quaternion.Euler(0f, 0f, -90f), 0.32f);
             return mesh;
         }
 
-        // Berenjena (F-01, provisoria): cuerpo violeta alargado con capuchón verde.
+        // La punta de la berenjena hacia -X y el cabo hacia +X.
         private static PaletteMeshBuilder BuildEggplant()
         {
             var mesh = new PaletteMeshBuilder();
-            mesh.AddSphere(new Vector3(-0.04f, 0f, 0f), 0.09f, Palette.Purple);
-            mesh.AddCone(new Vector3(-0.04f, 0f, 0f), 0.09f, new Vector3(0.16f, 0f, 0f), 7, Palette.Purple);
-            mesh.AddBox(new Vector3(-0.12f, 0f, 0f), new Vector3(0.04f, 0.12f, 0.12f), Quaternion.identity, Palette.LeafDark);
-            mesh.AddBox(new Vector3(-0.15f, 0f, 0f), new Vector3(0.05f, 0.03f, 0.03f), Quaternion.identity, Palette.LeafLight);
+            CropShapes.Eggplant(mesh, new Vector3(0.16f, 0f, 0f), Quaternion.Euler(0f, 0f, -90f), 0.27f);
             return mesh;
         }
 
-        // Sandía (F-01, provisoria): bola verde de gajos claros con un corte rojo arriba.
         private static PaletteMeshBuilder BuildWatermelon()
         {
             var mesh = new PaletteMeshBuilder();
-            mesh.AddSphere(Vector3.zero, 0.14f, Palette.LeafDark);
-            mesh.AddSphere(new Vector3(0.07f, 0f, 0f), 0.11f, Palette.LeafLight);
-            mesh.AddSphere(new Vector3(-0.07f, 0f, 0f), 0.11f, Palette.LeafLight);
-            mesh.AddBox(new Vector3(0f, 0.125f, 0f), new Vector3(0.11f, 0.03f, 0.11f), Quaternion.Euler(0f, 20f, 0f), Palette.TomatoRed);
+            CropShapes.Watermelon(mesh, Vector3.zero, Quaternion.identity, 0.115f);
             return mesh;
         }
 
-        // Girasol (F-01, provisorio): disco dorado con centro marrón, de canto a lo largo de X.
+        // La flor mira hacia arriba: así se lee desde la cámara en picada y se apila chata.
         private static PaletteMeshBuilder BuildSunflower()
         {
             var mesh = new PaletteMeshBuilder();
-            Quaternion along = Quaternion.Euler(0f, 0f, 90f);
-            mesh.AddCylinder(Vector3.zero, 0.15f, 0.05f, 12, along, Palette.WheatGold);
-            mesh.AddCylinder(new Vector3(0.02f, 0f, 0f), 0.08f, 0.05f, 10, along, Palette.Wood);
-            mesh.AddBox(new Vector3(-0.1f, 0f, 0f), new Vector3(0.1f, 0.03f, 0.03f), Quaternion.identity, Palette.LeafDark);
+            CropShapes.SunflowerHead(mesh, Vector3.zero, Quaternion.Euler(-12f, 0f, 0f), 0.17f);
             return mesh;
         }
 

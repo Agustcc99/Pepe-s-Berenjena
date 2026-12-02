@@ -98,6 +98,8 @@ Se guarda en IndexedDB (1 s después de un cambio, y al ocultar la pestaña) **y
 ### 2.5 Subirlo a un portal
 Ver `WebPortals/README.md` (CrazyGames recomendado, Poki, y qué agregar al `index.html`). Para CrazyGames, `Build Web` ya deja `Builds/Release/Web-CrazyGames` (o `Web-Gzip-CrazyGames`) con el SDK y el adaptador puestos: esa carpeta es la que se sube. Sin adaptador, el build release no muestra anuncios y los pads de video dicen "Sin anuncio".
 
+**Full Launch (videos prendidos):** `$env:FARMIDLE_WEB_ADS = 'on'` antes de `Build Web`. Sale también en `Web-CrazyGames`, **pisando el del Basic**: renombrar la salida a `Web-CrazyGames-FullLaunch` y volver a armar sin la variable para recuperar el del Basic. Ver `FULL_LAUNCH.md`.
+
 ## 3. Declaraciones y privacidad (lo hacés vos en las consolas)
 Esto es una guía; verificá siempre contra las páginas vigentes de Google, que cambian.
 

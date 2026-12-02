@@ -57,6 +57,11 @@ namespace FarmIdle.Tests
             new FieldSpec { ZoneId = "zone_north", Center = new Vector2(0f, 19f), Gate = new Vector2(0f, 13f), Rows = new[] { "corn", "corn", "eggplant" } },
             new FieldSpec { ZoneId = "zone_northwest", RequiresZoneId = "zone_north", Center = new Vector2(-11f, 19f), Gate = new Vector2(-5.5f, 19f), Rows = new[] { "eggplant", "watermelon", "watermelon" } },
             new FieldSpec { ZoneId = "zone_northeast", RequiresZoneId = "zone_north", Center = new Vector2(11f, 19f), Gate = new Vector2(5.5f, 19f), Rows = new[] { "watermelon", "sunflower", "sunflower" } },
+
+            // F-24: las granjas de temporada (tercera fila). El portón del Alba queda en la Huerta del Norte; los de los costados, en el Alba.
+            new FieldSpec { ZoneId = "zone_dawn", RequiresZoneId = "zone_north", Center = new Vector2(0f, 31f), Gate = new Vector2(0f, 25f), Rows = new[] { "sunflower", "sunflower", "sunflower" } },
+            new FieldSpec { ZoneId = "zone_oak", RequiresZoneId = "zone_dawn", Center = new Vector2(-11f, 31f), Gate = new Vector2(-5.5f, 31f), Rows = new[] { "sunflower", "sunflower", "sunflower" } },
+            new FieldSpec { ZoneId = "zone_estate", RequiresZoneId = "zone_dawn", Center = new Vector2(11f, 31f), Gate = new Vector2(5.5f, 31f), Rows = new[] { "sunflower", "sunflower", "sunflower" } },
         };
 
         // Las zonas que existían antes de F-02: la economía original (10 a 16 minutos) se vigila solo con ellas.
@@ -102,6 +107,8 @@ namespace FarmIdle.Tests
         public int FertilizersUsed;
         public long CoinsEarned;
         public long BaseXp;                                       // suma de los precios BASE vendidos (la XP del juego)
+        public long XpTarget = -1L;                               // auditoría: XP total a vigilar (-1 = ninguna)...
+        public float XpTargetSeconds = -1f;                       // ...y el segundo de esta temporada en que se alcanzó (-1 = no se alcanzó)
         public float WalkSeconds;
         public float WaitSeconds;
 
@@ -149,6 +156,7 @@ namespace FarmIdle.Tests
             public long CoinsBonus;               // mejora «Monedas iniciales»: se suma a GameConfig.StartingCoins
             public int Fertilizer;                // stock con el que arranca (lo que sobró + el regalo, ya recortado al tope)
             public long Xp;                       // la XP no se reinicia con la temporada
+            public int Season;                    // PrestigeManager.Seasons al jugarla (0 = partida nueva): define qué granjas de temporada existen
         }
 
         private readonly SeasonStart _start;
@@ -216,6 +224,37 @@ namespace FarmIdle.Tests
         private float Speed => BaseSpeed * Mathf.Min(Multiplier(UpgradeKind.MoveSpeed), _config.MaxMoveSpeedMultiplier);
         private float Growth => Multiplier(UpgradeKind.GrowthSpeed) * _start.GrowthMultiplier;
 
+        // Lo que rinden por segundo las parcelas abiertas cosechadas sin parar, con las mejoras y el inicio de temporada (lo mismo que
+        // OfflineManager.ProductionPerSecond, sin encanto ni perks): la base del progreso offline antes de la eficiencia y el tope.
+        public double IdealCoinsPerSecond
+        {
+            get
+            {
+                double total = 0d;
+                foreach (Plot plot in _plots)
+                {
+                    if (IsOpen(plot)) total += plot.Crop.SellPrice / (double)plot.Crop.GrowSeconds;
+                }
+
+                return total * Multiplier(UpgradeKind.SellPrice) * _start.PriceMultiplier * Growth;
+            }
+        }
+
+        // Zonas de la temporada 0 abiertas (las que suben el tope offline, hallazgo 5).
+        public int OpenBaseZones
+        {
+            get
+            {
+                int count = 0;
+                foreach (ZoneData zone in _config.Zones)
+                {
+                    if (zone.RequiredSeason <= 0 && _openZones.Contains(zone.Id)) count++;
+                }
+
+                return count;
+            }
+        }
+
         private int Capacity
         {
             get
@@ -237,7 +276,7 @@ namespace FarmIdle.Tests
 
         private bool IsPlayed(ZoneData zone)
         {
-            if (zone.RequiredSeason > 0) return false;   // F-24: el bot juega la temporada 0; las granjas de temporada no existen todavía
+            if (zone.RequiredSeason > _start.Season) return false;   // F-24: como ProgressionManager.IsZoneAvailable (y hay que comprarla para cerrar)
             if (_zoneIds == null) return true;
 
             foreach (string id in _zoneIds)
@@ -597,6 +636,7 @@ namespace FarmIdle.Tests
                 CreditDailyCrop(coins);
                 BaseXp += Math.Max(1L, (long)Math.Round(crop.SellPrice * (double)_start.XpMultiplier));   // como ProgressionManager (x1 = el precio base)
                 Advance(_config.SellIntervalSeconds);
+                if (XpTarget > 0L && XpTargetSeconds < 0f && BaseXp >= XpTarget) XpTargetSeconds = _time;
 
                 while (_level < _curve.MaxLevel && _curve.LevelForXp(BaseXp) > _level)
                 {

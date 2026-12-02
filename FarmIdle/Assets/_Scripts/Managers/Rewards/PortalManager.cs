@@ -37,21 +37,37 @@ namespace FarmIdle
         }
     }
 
-    // Servicio del portal web (D-03). Escucha al GameManager y le pasa a GameplaySignals los cambios de estado; no hace nada por cuadro.
-    // Por eso no conoce la UI ni el gameplay: solo el evento del estado del juego.
+    // Servicio del portal web (D-03). Escucha al GameManager y le pasa a GameplaySignals los cambios de estado. No conoce la UI ni el
+    // gameplay: solo el evento del estado del juego.
+    //   - Silencio del portal (CrazyGames, Full Launch: respetar game.settings.muteAudio, que el jugador cambia en cualquier momento): lo
+    //     consulta cada MuteCheckSeconds de reloj real (una llamada que devuelve un entero, sin memoria) y avisa PortalMuteChanged al cambiar.
+    //     El AudioManager lo escucha.
     public sealed class PortalManager : MonoBehaviour
     {
         public static PortalManager Instance { get; private set; }
 
+        public const float MuteCheckSeconds = 0.5f;
+
         private GameManager _game;
+        private Func<bool> _mutedSource;
+        private float _nextMuteCheck;
 
         public GameplaySignals Signals { get; private set; }
 
-        // Lo llama el Bootstrapper, después de la analítica; hasta entonces Instance es null. Con 'sink' (pruebas) la salida es esa.
-        public void Initialize(Action<bool> sink = null)
+        // true si el portal pidió silencio.
+        public bool PortalMuted { get; private set; }
+
+        public event Action<bool> PortalMuteChanged;
+
+        // Lo llama el Bootstrapper, después de la analítica; hasta entonces Instance es null. Con 'sink' (pruebas) la salida es esa; con
+        // 'mutedSource' (pruebas) el silencio del portal sale de ahí en vez de WebPortal.IsMuted.
+        public void Initialize(Action<bool> sink = null, Func<bool> mutedSource = null)
         {
             Unsubscribe();
             Signals = new GameplaySignals(sink ?? WebPortal.SetGameplay);
+            _mutedSource = mutedSource ?? WebPortal.IsMuted;
+            PortalMuted = SafeReadMuted();
+            _nextMuteCheck = Time.unscaledTime + MuteCheckSeconds;
             Instance = this;
 
             _game = GameManager.Instance;
@@ -67,6 +83,36 @@ namespace FarmIdle
         {
             string locale = WebPortal.ReadLocale();
             if (!string.IsNullOrEmpty(locale)) Loc.PortalLocale = locale;
+        }
+
+        private void Update()
+        {
+            if (_mutedSource == null || Time.unscaledTime < _nextMuteCheck) return;
+
+            _nextMuteCheck = Time.unscaledTime + MuteCheckSeconds;
+            CheckMuteNow();
+        }
+
+        // Lee el silencio del portal ya mismo y avisa si cambió (Update lo hace solo cada MuteCheckSeconds; las pruebas lo llaman directo).
+        public void CheckMuteNow()
+        {
+            bool muted = SafeReadMuted();
+            if (muted == PortalMuted) return;
+
+            PortalMuted = muted;
+            PortalMuteChanged?.Invoke(muted);
+        }
+
+        private bool SafeReadMuted()
+        {
+            try
+            {
+                return _mutedSource != null && _mutedSource();
+            }
+            catch (Exception)
+            {
+                return false;   // viene de afuera: un fallo no calla el juego
+            }
         }
 
         private void Unsubscribe()

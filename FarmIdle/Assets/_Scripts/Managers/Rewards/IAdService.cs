@@ -32,4 +32,19 @@ namespace FarmIdle
         // reales lo ignoran.
         void Tick(float unscaledDeltaSeconds);
     }
+
+    // Opcional: un servicio que sabe si el jugador tiene un bloqueador de anuncios (la web con CrazyGames). Con bloqueador no se ofrece el
+    // video (nunca un botón que no hace nada) y se avisa por qué (regla de CrazyGames para el Full Launch).
+    public interface IAdBlockAware
+    {
+        bool AdBlocked { get; }
+    }
+
+    // Opcional: un servicio que avisa cuándo el video EMPIEZA de verdad (no cuando se pide). CrazyGames pide callar el audio recién ahí.
+    // Los servicios que no lo implementan se consideran empezados apenas se piden (el audio se calla al pedir).
+    public interface IAdPlaybackAware
+    {
+        // true desde que el video del pedido en curso empezó hasta que termina.
+        bool PlaybackStarted { get; }
+    }
 }

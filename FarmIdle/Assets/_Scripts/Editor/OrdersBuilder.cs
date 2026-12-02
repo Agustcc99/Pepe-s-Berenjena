@@ -32,9 +32,12 @@ namespace FarmIdle.EditorTools
             Quaternion none = Quaternion.identity;
             mesh.AddBox(new Vector3(0f, y + 0.3f, 0f), new Vector3(1.1f, 0.6f, 0.8f), none, Palette.Wood);
             mesh.AddBox(new Vector3(0f, y + 0.62f, 0f), new Vector3(0.94f, 0.06f, 0.64f), none, Palette.SoilDark);
-            mesh.AddSphere(new Vector3(-0.25f, y + 0.7f, 0.05f), 0.2f, Palette.TomatoRed);
-            mesh.AddSphere(new Vector3(0.2f, y + 0.72f, -0.08f), 0.22f, Palette.Purple);
-            mesh.AddCone(new Vector3(0.05f, y + 0.62f, 0.18f), 0.12f, new Vector3(0.3f, y + 1.0f, 0.22f), 6, Palette.CarrotOrange);
+            // V-17: la verdura que asoma usa las formas de los cultivos (antes esferas de 20 caras): calabaza, sandía, choclo y un tomate.
+            CropShapes.Pumpkin(mesh, new Vector3(-0.26f, y + 0.72f, 0.06f), Quaternion.Euler(0f, 20f, 0f), 0.2f);
+            CropShapes.Watermelon(mesh, new Vector3(0.22f, y + 0.72f, -0.08f), Quaternion.Euler(0f, -30f, 0f), 0.16f);
+            CropShapes.Corn(mesh, new Vector3(0.12f, y + 0.6f, 0.16f), Quaternion.Euler(0f, 30f, -28f), 0.42f);
+            mesh.AddEllipsoid(new Vector3(-0.32f, y + 0.68f, -0.22f), new Vector3(0.12f, 0.1f, 0.12f), none, 4, 8, Palette.TomatoRed);
+            mesh.AddEllipsoid(new Vector3(-0.32f, y + 0.78f, -0.22f), new Vector3(0.06f, 0.015f, 0.06f), none, 2, 5, Palette.LeafDark);
             mesh.AddBox(new Vector3(0f, y + 0.32f, -0.42f), new Vector3(0.5f, 0.34f, 0.03f), none, Palette.Cream);
             mesh.AddBox(new Vector3(0f, y + 0.36f, -0.44f), new Vector3(0.34f, 0.04f, 0.02f), none, Palette.Stone);
             mesh.AddBox(new Vector3(0f, y + 0.27f, -0.44f), new Vector3(0.34f, 0.04f, 0.02f), none, Palette.Stone);

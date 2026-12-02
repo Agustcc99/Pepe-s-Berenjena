@@ -37,6 +37,9 @@ namespace FarmIdle
         [SerializeField, Tooltip("Identificador del bloque de anuncio (placement) que se le pide al servicio. Vacío = el Id de la recompensa.")]
         private string placement = "";
 
+        [SerializeField, Min(0f), Tooltip("Buffs: precio en monedas de la alternativa sin video, como múltiplo del precio actual del fertilizante (que sube con las zonas). 0 = sin alternativa. El fertilizante usa su propia compra.")]
+        private float coinPriceFactor = 1f;
+
         public string DisplayName => LocalizedName(displayName);
         public string ShortLabel => shortLabel;
         public RewardKind Kind => kind;
@@ -44,6 +47,7 @@ namespace FarmIdle
         public float DurationSeconds => durationSeconds;
         public float CooldownSeconds => cooldownSeconds;
         public string Placement => string.IsNullOrWhiteSpace(placement) ? Id : placement;
+        public float CoinPriceFactor => coinPriceFactor;
 
         public bool IsBuff => kind == RewardKind.MoveSpeedBuff || kind == RewardKind.SellPriceBuff;
 

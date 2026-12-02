@@ -20,7 +20,8 @@ namespace FarmIdle.EditorTools
             Button open = EditorUi.CreateButton("DailyRewardButton", holder, "@daily.button", UiTheme.Primary, out TextMeshProUGUI openLabel);
             openLabel.fontSize = 36f;
             openLabel.color = UiTheme.OnPrimary;
-            EditorUi.Anchor((RectTransform)open.transform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-30f, -400f), new Vector2(330f, 90f));
+            EditorUi.Anchor((RectTransform)open.transform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-30f, -400f), new Vector2(380f, 90f));   // V-17: más ancho por el ícono
+            EditorUi.AddButtonIcon(open, openLabel, HudIcons.GiftPath, UiTheme.OnPrimary, 54f);
 
             Image backdrop = EditorUi.CreatePanel("DailyRewardBackdrop", canvas, UiTheme.Backdrop, true);
             backdrop.sprite = null;

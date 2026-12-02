@@ -145,6 +145,36 @@ namespace FarmIdle.EditorTools
             return button;
         }
 
+        // V-17: ícono a la izquierda del texto de un botón (el texto se corre para no pisarlo). El ícono no recibe toques.
+        internal static Image AddButtonIcon(Button button, TextMeshProUGUI label, string spritePath, Color color, float size)
+        {
+            Sprite sprite = Phase2SceneBuilder.LoadRequired<Sprite>(spritePath);
+            Image icon = CreateImage("ButtonIcon", button.transform, sprite, color, false);
+            icon.raycastTarget = false;
+            Anchor(icon.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(18f, 2f), new Vector2(size, size));
+            label.margin = new Vector4(size + 26f, label.margin.y, Mathf.Max(label.margin.z, 14f), label.margin.w);
+            return icon;
+        }
+
+        // V-17: globito rojo con un número en la esquina de arriba a la derecha de un botón ("hay N para reclamar"). Arranca apagado
+        // y sin texto; lo prende y escribe la vista del panel.
+        internal static GameObject AddBadge(Button button, out TextMeshProUGUI count)
+        {
+            Sprite sprite = Phase2SceneBuilder.LoadRequired<Sprite>(HudIcons.BadgePath);
+            Image badge = CreateImage("Badge", button.transform, sprite, UiTheme.Danger, false);
+            badge.raycastTarget = false;
+            Anchor(badge.rectTransform, new Vector2(1f, 1f), new Vector2(0.5f, 0.5f), new Vector2(-10f, -8f), new Vector2(58f, 58f));
+            var outline = badge.gameObject.AddComponent<Outline>();
+            outline.effectColor = new Color(1f, 1f, 1f, 0.9f);
+            outline.effectDistance = new Vector2(3f, -3f);
+
+            count = CreateText("Count", badge.transform, "", 34f, Color.white, TextAlignmentOptions.Center, FontStyles.Bold);
+            count.raycastTarget = false;
+            Stretch(count.rectTransform);
+            badge.gameObject.SetActive(false);
+            return badge.gameObject;
+        }
+
         internal static void Stretch(RectTransform rect)
         {
             rect.anchorMin = Vector2.zero;

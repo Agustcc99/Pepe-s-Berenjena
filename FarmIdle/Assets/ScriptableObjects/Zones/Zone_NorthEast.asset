@@ -14,4 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: FarmIdle.Data::FarmIdle.ZoneData
   id: zone_northeast
   displayName: Quinta del Nordeste
-  unlockCost: 83000
+  unlockCost: 53000
+  requiredSeason: 0

@@ -65,7 +65,11 @@ namespace FarmIdle
             _timer.Ended += OnTimerEnded;
 
             _ads = AdsManager.Instance;
-            if (_ads != null) _ads.AdFinished += OnAdFinished;
+            if (_ads != null)
+            {
+                _ads.AdFinished += OnAdFinished;
+                _ads.OfferBought += OnOfferBought;
+            }
 
             Instance = this;
         }
@@ -130,6 +134,12 @@ namespace FarmIdle
             if (granted && reward == _reward && _timer.IsOffering) _timer.Cancel(taken: true);
         }
 
+        // D-16: comprada con monedas desde el panel también cuenta como tomada.
+        private void OnOfferBought(RewardData reward)
+        {
+            if (reward == _reward && _timer.IsOffering) _timer.Cancel(taken: true);
+        }
+
         private void OnDestroy()
         {
             if (_timer != null)
@@ -138,7 +148,12 @@ namespace FarmIdle
                 _timer.Ended -= OnTimerEnded;
             }
 
-            if (_ads != null) _ads.AdFinished -= OnAdFinished;
+            if (_ads != null)
+            {
+                _ads.AdFinished -= OnAdFinished;
+                _ads.OfferBought -= OnOfferBought;
+            }
+
             if (Instance == this) Instance = null;
         }
     }

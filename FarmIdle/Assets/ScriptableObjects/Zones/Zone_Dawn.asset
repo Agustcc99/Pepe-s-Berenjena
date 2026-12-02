@@ -14,5 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: FarmIdle.Data::FarmIdle.ZoneData
   id: zone_dawn
   displayName: Campo del Alba
-  unlockCost: 150000
+  unlockCost: 75000
   requiredSeason: 1

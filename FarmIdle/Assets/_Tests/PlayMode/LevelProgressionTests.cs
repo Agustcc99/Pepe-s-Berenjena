@@ -23,9 +23,13 @@ namespace FarmIdle.Tests
             yield return null;
         }
 
+        private GameObject _fertilizerHolder;
+
         [TearDown]
         public void TearDown()
         {
+            if (_fertilizerHolder != null) Object.DestroyImmediate(_fertilizerHolder);
+            _fertilizerHolder = null;
             _rig.Destroy();
             _world.Destroy();
             Time.timeScale = 1f;
@@ -149,10 +153,56 @@ namespace FarmIdle.Tests
             Assert.AreEqual(21, _rig.Progression.BonusPointsEarned, "Se frena en los puntos que faltan para llenar los perks (40 - 19).");
             Assert.AreEqual(40, _rig.Progression.PerkPointsEarned);
             _rig.Progression.GetBonusProgress(out into, out needed);
-            Assert.AreEqual(0L, needed, "Con todo lleno ya no hay un próximo punto.");
+            Assert.AreEqual(step, needed, "Con todo lleno la barra sigue: muestra el avance a la próxima recompensa (hallazgo 2 de la auditoría).");
 
             foreach (PerkData perk in big) Object.DestroyImmediate(perk);
             TestReflection.Set(_rig.Config, "perks", _rig.Perks);
+            yield break;
+        }
+
+        // Auditoría 2026-12 (hallazgo 2): con todos los puntos de perk ganados, cada paso más de XP da un fertilizante; con el stock lleno,
+        // las monedas que vale. Los perks del rig (2 x 5 = 10) ya se llenan con los 19 niveles: cada paso pasado el tope es recompensa.
+        [UnityTest]
+        public IEnumerator WithThePerksFull_EveryStepOfXp_GivesAFertilizer_OrItsPriceInCoinsWhenTheStockIsFull()
+        {
+            _fertilizerHolder = new GameObject("FertilizerManager");
+            FertilizerManager fertilizer = _fertilizerHolder.AddComponent<FertilizerManager>();
+            fertilizer.Initialize(_rig.Config);
+
+            const long cap = 45125L, step = 4625L;
+            _rig.Progression.Restore(new ProgressData { xp = cap + step - 10L });
+            Assert.AreEqual(0, _rig.Progression.XpRewardsEarned);
+            Assert.AreEqual(0, fertilizer.Stock);
+
+            var rewards = new List<string>();
+            _rig.Progression.XpRewardEarned += (f, c) => rewards.Add(f + "/" + c);
+
+            long coins = _rig.Economy.Balance;
+            GainXp(10);
+            Assert.AreEqual(1, fertilizer.Stock, "Un paso de XP con los perks llenos = un fertilizante.");
+            Assert.AreEqual(coins + 10L, _rig.Economy.Balance, "Solo la venta: el fertilizante entró al stock, no hay monedas.");
+            CollectionAssert.AreEqual(new[] { "1/0" }, rewards);
+            Assert.AreEqual(0, _rig.Progression.BonusPointsEarned, "No es un punto de perk.");
+            _rig.Progression.GetBonusProgress(out long into, out long needed);
+            Assert.AreEqual(0L, into);
+            Assert.AreEqual(step, needed, "La barra muestra el avance a la próxima recompensa.");
+
+            // Stock lleno: paga lo que vale el fertilizante.
+            fertilizer.DebugGive(fertilizer.MaxStock);
+            _rig.Progression.Restore(new ProgressData { xp = cap + 2 * step - 10L });
+            Assert.AreEqual(1, rewards.Count, "Restaurar una partida no entrega nada.");
+            coins = _rig.Economy.Balance;
+            long price = fertilizer.Price;
+            Assert.Greater(price, 0L);
+
+            GainXp(10);
+            Assert.AreEqual(fertilizer.MaxStock, fertilizer.Stock);
+            Assert.AreEqual(coins + 10L + price, _rig.Economy.Balance, "La venta más el precio del fertilizante.");
+            CollectionAssert.AreEqual(new[] { "1/0", "0/" + price }, rewards);
+
+            // Dentro del mismo paso no vuelve a dar nada.
+            GainXp(100);
+            Assert.AreEqual(2, rewards.Count);
             yield break;
         }
 

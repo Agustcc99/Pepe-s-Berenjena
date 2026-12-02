@@ -233,14 +233,39 @@ namespace FarmIdle
             }
         }
 
-        // La XP hacia el próximo punto extra y la que pide (0 y 0 si todavía no hay tope o ya se pueden llenar todos los perks).
+        // La XP hacia el próximo punto extra (o, con los perks llenos, hacia la próxima recompensa: es el mismo paso) y la que pide
+        // (0 y 0 si todavía no se llegó al tope).
         public void GetBonusProgress(out long intoPoint, out long neededForNext)
         {
             intoPoint = 0L;
             neededForNext = 0L;
-            if (!IsMaxLevel || PerkPointsCapacity - (Level - 1) <= BonusPointsEarned) return;
+            if (!IsMaxLevel) return;
 
             _curve.BonusProgress(_progress.Xp, out intoPoint, out neededForNext);
+        }
+
+        // Auditoría 2026-12 (hallazgo 2): con todos los puntos de perk ganados, cada paso más de XP (LevelCurve.BonusPointXp) da un
+        // fertilizante; si el stock está lleno, las monedas que vale (FertilizerManager.Price). Se deduce de la XP como los puntos extra:
+        // no se guarda, y restaurar una partida no entrega nada.
+        public event Action<int, long> XpRewardEarned;   // fertilizantes, monedas
+
+        public int XpRewardsEarned => IsMaxLevel ? _curve.RewardsPast(_progress.Xp, Math.Max(0, PerkPointsCapacity - (Level - 1))) : 0;
+
+        private void GrantXpRewards(int count)
+        {
+            if (count <= 0) return;
+
+            FertilizerManager fertilizer = FertilizerManager.Instance;
+            int granted = fertilizer != null ? fertilizer.Grant(count) : 0;
+            long coins = 0L;
+            if (granted < count)
+            {
+                long price = fertilizer != null ? fertilizer.Price : _config.FertilizerPriceFor(UnlockedZoneCount);
+                coins = (count - granted) * price;
+                if (coins > 0L && _economy != null) _economy.AddCoins(coins);
+            }
+
+            XpRewardEarned?.Invoke(granted, coins);
         }
 
         // Puntos ganados (uno por cada nivel sobre el 1, más los extras del tope), gastados (perks elegidos que existen en la tabla) y libres.
@@ -299,6 +324,7 @@ namespace FarmIdle
 
             int before = Level;
             int bonusBefore = BonusPointsEarned;
+            int rewardsBefore = XpRewardsEarned;
             _progress.AddXp(System.Math.Max(1L, (long)System.Math.Round(crop.SellPrice * (double)PrestigeManager.XpFactor)));   // F-11: x1 sin mejora
 
             int after = Level;
@@ -306,6 +332,8 @@ namespace FarmIdle
 
             int bonusAfter = BonusPointsEarned;
             if (bonusAfter > bonusBefore) BonusPointEarned?.Invoke(bonusAfter);
+
+            GrantXpRewards(XpRewardsEarned - rewardsBefore);
         }
 
         // ---------- Compras ----------

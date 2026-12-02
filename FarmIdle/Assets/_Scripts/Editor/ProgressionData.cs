@@ -49,30 +49,31 @@ namespace FarmIdle.EditorTools
             // de los costados en el del medio), así se llega siempre pasando por una zona abierta.
             new ZoneSpec
             {
-                File = "Zone_North", Id = "zone_north", Name = "Huerta del Norte", Cost = 16000,
+                File = "Zone_North", Id = "zone_north", Name = "Huerta del Norte", Cost = 13000,
                 Center = new Vector3(0f, 0f, 19f), Gate = new Vector3(0f, 0f, 13f),
                 Rows = new[] { "Corn", "Corn", "Eggplant" }
             },
             new ZoneSpec
             {
-                File = "Zone_NorthWest", Id = "zone_northwest", Name = "Chacra del Noroeste", Cost = 36000,
+                File = "Zone_NorthWest", Id = "zone_northwest", Name = "Chacra del Noroeste", Cost = 25000,
                 Center = new Vector3(-11f, 0f, 19f), Gate = new Vector3(-5.5f, 0f, 19f),
                 Rows = new[] { "Eggplant", "Watermelon", "Watermelon" }
             },
             new ZoneSpec
             {
-                File = "Zone_NorthEast", Id = "zone_northeast", Name = "Quinta del Nordeste", Cost = 83000,
+                File = "Zone_NorthEast", Id = "zone_northeast", Name = "Quinta del Nordeste", Cost = 53000,
                 Center = new Vector3(11f, 0f, 19f), Gate = new Vector3(5.5f, 0f, 19f),
                 Rows = new[] { "Watermelon", "Sunflower", "Sunflower" }
             },
 
             // F-24: la tercera fila, al norte, una granja nueva por temporada (la primera aparece al empezar la temporada 1). Cada
             // temporada hay una más para comprar antes de poder cerrarla. Todas de girasol (el mejor cultivo); los costos son
-            // PROVISORIOS (B-05): la venta ya rinde x1,25 por temporada y la tienda de semillas suma monedas de arranque. El portón
+            // PROVISORIOS (B-05): la venta ya rinde x1,4 por temporada y la tienda de semillas suma monedas de arranque. El portón
             // del primero queda en el campo del medio de la fila anterior (hay que abrirlo antes), y los de los costados, en el primero.
+            // El Alba bajó de 150k a 75k (auditoría 2026-12, hallazgo 3): era la compra más cara de la T2 y casi no llegaba a cosecharse.
             new ZoneSpec
             {
-                File = "Zone_Dawn", Id = "zone_dawn", Name = "Campo del Alba", Cost = 150000, Season = 1,
+                File = "Zone_Dawn", Id = "zone_dawn", Name = "Campo del Alba", Cost = 75000, Season = 1,
                 Center = new Vector3(0f, 0f, 31f), Gate = new Vector3(0f, 0f, 25f),
                 Rows = new[] { "Sunflower", "Sunflower", "Sunflower" }
             },
@@ -92,7 +93,9 @@ namespace FarmIdle.EditorTools
 
         // Las mejoras, de izquierda a derecha en la plaza. 'Value' es el efecto TOTAL del nivel (lugares extra o multiplicador).
         // Los multiplicadores de precio son 1,33 / 1,67 / 2: con los precios base 3, 6, 12 y 24 del juego dan siempre monedas
-        // enteras exactas (4 / 5 / 6 para el trigo...), así el +33 % se nota igual en todos los cultivos.
+        // enteras exactas (4 / 5 / 6 para el trigo...), así el +33 % se nota igual en todos los cultivos. Crecimiento y Precio
+        // tienen 9 niveles (auditoría 2026-12): del 4 al 9 suben de a un sexto (2,17 ... 3) para que el medio del juego tenga una
+        // compra cada ~10-12 min; los costos salen de EconomyCalibration (los del 1 al 3 no cambiaron).
         internal sealed class UpgradeSpec
         {
             public string File, Id, Name, Short;
@@ -117,19 +120,19 @@ namespace FarmIdle.EditorTools
             new UpgradeSpec
             {
                 File = "Upgrade_Growth", Id = "upgrade_growth", Name = "Crecimiento", Short = "Crec", Kind = UpgradeKind.GrowthSpeed,
-                Levels = new (long, float)[] { (50, 1.25f), (900, 1.5f), (2500, 2f), (23000, 2.25f), (60000, 2.5f), (112000, 3f) }, Accent = Palette.LeafLight, X = PlazaBuilder.WestFarX, Z = PlazaBuilder.AttributeRow1Z
+                Levels = new (long, float)[] { (50, 1.25f), (900, 1.5f), (2500, 2f), (12000, 2.17f), (19000, 2.33f), (36000, 2.5f), (43000, 2.67f), (66000, 2.83f), (78000, 3f) }, Accent = Palette.LeafLight, X = PlazaBuilder.WestFarX, Z = PlazaBuilder.AttributeRow1Z
             },
             new UpgradeSpec
             {
                 File = "Upgrade_Price", Id = "upgrade_price", Name = "Precio", Short = "Prec", Kind = UpgradeKind.SellPrice,
-                Levels = new (long, float)[] { (290, 1.33f), (1300, 1.67f), (8600, 2f), (29000, 2.33f), (69000, 2.67f), (135000, 3f) }, Accent = Palette.WheatGold, X = PlazaBuilder.WestNearX, Z = PlazaBuilder.AttributeRow1Z
+                Levels = new (long, float)[] { (290, 1.33f), (1300, 1.67f), (8600, 2f), (18000, 2.17f), (22000, 2.33f), (40000, 2.5f), (47000, 2.67f), (70000, 2.83f), (85000, 3f) }, Accent = Palette.WheatGold, X = PlazaBuilder.WestNearX, Z = PlazaBuilder.AttributeRow1Z
             },
             // B-01 (tanda 2): el "Almacén" amplía el tope del progreso offline de 2 h a 3 h y 4 h. 'Value' son los SEGUNDOS EXTRA. Va al
             // segundo renglón de la plaza, sin mover los otros cuatro pads. Costos PROVISORIOS (compra de fin de juego, tras todo lo demás).
             new UpgradeSpec
             {
                 File = "Upgrade_Offline", Id = "upgrade_offline", Name = "Almacén", Short = "Alm", Kind = UpgradeKind.OfflineCap,
-                Levels = new (long, float)[] { (140000, 3600f), (146000, 7200f) }, Accent = Palette.TomatoRed, X = PlazaBuilder.StoreX, Z = PlazaBuilder.StoreRowZ
+                Levels = new (long, float)[] { (93000, 3600f), (95000, 7200f) }, Accent = Palette.TomatoRed, X = PlazaBuilder.StoreX, Z = PlazaBuilder.StoreRowZ
             },
         };
 
@@ -140,8 +143,19 @@ namespace FarmIdle.EditorTools
 
         // Lleva las zonas y las mejoras que ya existen a las tablas de arriba (costos y efectos). Es idempotente. No se llama desde
         // BuildAll a propósito: BuildAll respeta lo que se haya ajustado a mano; esto es el "aplicar la tabla" explícito.
+        // Prestigio (auditoría 2026-12, hallazgo 3): cuánto suma cada temporada al precio de venta. El valor por defecto del código sigue
+        // en 0,25 (los bancos de prueba con un GameConfig armado a mano dependen de él); el asset real lo recibe de ApplyBalance.
+        internal const float PrestigeStep = 0.40f;
+
+        // Hallazgo 5: el tope offline por hora crece x1,32 por zona de la temporada 0 (15.000 -> ~60.000 con las 5, el ~12 % del ingreso
+        // activo final). Hallazgo 1a: las decoraciones se desbloquean con 3 zonas compradas (antes, todas).
+        internal const float OfflineCapStepPerZone = 1.32f;
+        internal const int DecorationsMinZones = 3;
+
         internal static void ApplyBalance()
         {
+            ApplyPrestigeBalance();
+
             foreach (ZoneSpec spec in Zones)
             {
                 var zone = AssetDatabase.LoadAssetAtPath<ZoneData>(ZonePath(spec));
@@ -172,6 +186,39 @@ namespace FarmIdle.EditorTools
                 serialized.ApplyModifiedPropertiesWithoutUndo();
                 EditorUtility.SetDirty(upgrade);
             }
+        }
+
+        // El paso de prestigio y la tienda de semillas (PrestigeShopItem.Defaults) al asset GameConfig.
+        private static void ApplyPrestigeBalance()
+        {
+            var config = Phase2SceneBuilder.LoadRequired<GameConfig>(Phase2SceneBuilder.ConfigPath);
+            var serialized = new SerializedObject(config);
+            serialized.FindProperty("prestigeStep").floatValue = PrestigeStep;
+            serialized.FindProperty("offlineCapStepPerZone").floatValue = OfflineCapStepPerZone;   // hallazgo 5
+            serialized.FindProperty("decorationsMinZones").intValue = DecorationsMinZones;         // hallazgo 1a
+
+            PrestigeShopItem[] table = PrestigeShopItem.Defaults();
+            SerializedProperty shop = serialized.FindProperty("prestigeShop");
+            shop.arraySize = table.Length;
+            for (int i = 0; i < table.Length; i++)
+            {
+                PrestigeShopItem item = table[i];
+                SerializedProperty entry = shop.GetArrayElementAtIndex(i);
+                entry.FindPropertyRelative("id").stringValue = item.Id;
+                entry.FindPropertyRelative("kind").enumValueIndex = (int)item.Kind;
+                SerializedProperty costs = entry.FindPropertyRelative("costs");
+                SerializedProperty values = entry.FindPropertyRelative("values");
+                costs.arraySize = item.MaxLevel;
+                values.arraySize = item.MaxLevel;
+                for (int level = 0; level < item.MaxLevel; level++)
+                {
+                    costs.GetArrayElementAtIndex(level).intValue = item.CostOf(level);
+                    values.GetArrayElementAtIndex(level).floatValue = item.ValueAt(level + 1);
+                }
+            }
+
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(config);
         }
 
         // ---------- Assets ----------

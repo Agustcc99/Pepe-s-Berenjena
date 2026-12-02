@@ -169,6 +169,77 @@ namespace FarmIdle.EditorTools
             }
         }
 
+        // Elipsoide (esfera estirada y rotada) de 'rings' franjas de latitud y 'segments' gajos, con los polos en el eje Y local.
+        // 'segmentColors' (opcional, largo 'segments') pinta cada gajo por separado: así salen las rayas de la sandía, los granos
+        // del choclo y los surcos de la calabaza sin piezas de más. 'smooth' pone normales suaves (redondo, para el jugador);
+        // sin eso queda facetado como el resto del mundo. Es convexo: el sentido de las caras se corrige solo.
+        internal void AddEllipsoid(Vector3 center, Vector3 radii, Quaternion rotation, int rings, int segments, int color, int[] segmentColors = null, bool smooth = false)
+        {
+            if (rings < 2 || segments < 3) throw new ArgumentOutOfRangeException(nameof(rings), "Un elipsoide necesita 2 franjas y 3 gajos como mínimo.");
+            if (segmentColors != null && segmentColors.Length != segments) throw new ArgumentException("Hace falta un color por gajo.", nameof(segmentColors));
+
+            var points = new Vector3[rings + 1, segments];
+            var normals = new Vector3[rings + 1, segments];
+            for (int r = 0; r <= rings; r++)
+            {
+                float theta = Mathf.PI * r / rings;
+                float y = Mathf.Cos(theta);
+                float ring = Mathf.Sin(theta);
+                for (int k = 0; k < segments; k++)
+                {
+                    float phi = Mathf.PI * 2f * k / segments;
+                    var local = new Vector3(ring * Mathf.Cos(phi), y, ring * Mathf.Sin(phi));
+                    points[r, k] = center + rotation * Vector3.Scale(local, radii);
+                    normals[r, k] = (rotation * new Vector3(local.x / radii.x, local.y / radii.y, local.z / radii.z)).normalized;
+                }
+            }
+
+            for (int r = 0; r < rings; r++)
+            {
+                for (int k = 0; k < segments; k++)
+                {
+                    int next = (k + 1) % segments;
+                    int paint = segmentColors != null ? segmentColors[k] : color;
+
+                    // En los polos el anillo es un punto: ahí cada gajo es un solo triángulo.
+                    if (r > 0) AddShaded(points[r, k], points[r, next], points[r + 1, next], normals[r, k], normals[r, next], normals[r + 1, next], center, smooth, paint);
+                    if (r < rings - 1) AddShaded(points[r, k], points[r + 1, next], points[r + 1, k], normals[r, k], normals[r + 1, next], normals[r + 1, k], center, smooth, paint);
+                }
+            }
+        }
+
+        // V-17: copia otra malla ya armada, movida, girada y escalada (escala pareja): así un ícono reusa el camión o la cara del muñeco.
+        internal void AddTransformed(PaletteMeshBuilder source, Vector3 position, Quaternion rotation, float scale)
+        {
+            int start = _vertices.Count;
+            for (int i = 0; i < source._vertices.Count; i++)
+            {
+                _vertices.Add(position + rotation * (source._vertices[i] * scale));
+                _normals.Add(rotation * source._normals[i]);
+                _uvs.Add(source._uvs[i]);
+            }
+
+            for (int i = 0; i < source._triangles.Count; i++) _triangles.Add(start + source._triangles[i]);
+        }
+
+        // Triángulo facetado (normal plana) o suave (normales dadas por vértice), con el sentido corregido mirando 'inside'.
+        private void AddShaded(Vector3 a, Vector3 b, Vector3 c, Vector3 normalA, Vector3 normalB, Vector3 normalC, Vector3 inside, bool smooth, int color)
+        {
+            if (!smooth)
+            {
+                AddTriangle(a, b, c, inside, color);
+                return;
+            }
+
+            if (Vector3.Dot(Vector3.Cross(b - a, c - a), (a + b + c) / 3f - inside) < 0f)
+            {
+                (b, c) = (c, b);
+                (normalB, normalC) = (normalC, normalB);
+            }
+
+            AddModelTriangle(a, b, c, normalA, normalB, normalC, color);
+        }
+
         // Un triángulo de un modelo ya hecho (los de Kenney): conserva sus normales y su sentido de caras, y solo cambia
         // el color por una celda de la paleta. No sirve para formas armadas a mano: ahí las caras se corrigen solas.
         internal void AddModelTriangle(Vector3 a, Vector3 b, Vector3 c, Vector3 normalA, Vector3 normalB, Vector3 normalC, int color)

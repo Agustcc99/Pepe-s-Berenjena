@@ -6,8 +6,8 @@ namespace FarmIdle.Tests
     // costos del juego sale de calibrar el bot contra este plan (EconomyCalibration) y BalanceSimulationTests verifica que el
     // bot, con los costos reales, lo cumple.
     //
-    // El plan reparte las 25 compras que existen hoy (5 zonas y 20 niveles de mejora; los 2 últimos son el Almacén de B-01) en ~5 h 10 min: una compra cada 2 a 4 min al
-    // principio (la primera en el primer par de minutos) y cada 15 a 25 min al final, sin muros de más de 25 min. Velocidad y
+    // El plan reparte las 31 compras que existen hoy (5 zonas y 26 niveles de mejora; los 2 últimos son el Almacén de B-01) en ~4 h 10 min: una compra cada 2 a 4 min al
+    // principio (la primera en el primer par de minutos), cada 5 a 10 min hasta la hora 1 y cada 10 a 12 min después, sin muros de más de 25 min. Velocidad y
     // Mochila se quedan en 3 niveles (F-04): la velocidad permanente ya toca su tope x1,5 con los perks y la mochila ya llega a
     // los 30 lugares que aguanta la pila de la espalda. Lo que falta para llegar a 8 horas lo pone F-03 (prestigio).
     internal static class EconomyPlan
@@ -32,33 +32,40 @@ namespace FarmIdle.Tests
 
         public static readonly Entry[] Entries =
         {
-            Up("upgrade_growth", 1.5f),
-            Up("upgrade_price", 4f),
-            Zone("zone_east", 7f),
-            Up("upgrade_speed", 10f),
-            Up("upgrade_growth", 13f),
-            Up("upgrade_capacity", 16.5f),
-            Up("upgrade_price", 20.5f),
-            Up("upgrade_speed", 25f),
-            Up("upgrade_capacity", 30f),
-            Up("upgrade_growth", 36f),
-            Zone("zone_west", 43f),
-            Up("upgrade_speed", 52f),
-            Up("upgrade_price", 62f),
-            Up("upgrade_capacity", 74f),
-            Zone("zone_north", 90f),
-            Up("upgrade_growth", 106f),
-            Up("upgrade_price", 124f),
-            // IN-02: el cultivo del día (+25 %) acelera el final ~15 %: de aquí en adelante los minutos objetivo son los nuevos (antes 143, 166,
-            // 190, 214, 238, 262, 280 y 303). Hasta la compra 17 el plan original sigue valiendo.
-            Zone("zone_northwest", 122f),
-            Up("upgrade_growth", 140.5f),
-            Up("upgrade_price", 159f),
-            Zone("zone_northeast", 179f),
-            Up("upgrade_growth", 199f),
-            Up("upgrade_price", 219f),
-            Up("upgrade_offline", 234.5f),   // B-01 (tanda 2): el Almacén es una compra de fin de juego (3 h y 4 h de tope offline)
-            Up("upgrade_offline", 252f),
+            // Compras 1 a 14: los costos de siempre; los minutos son los que da hoy el bot (auditoría 2026-12).
+            Up("upgrade_growth", 1.8f),
+            Up("upgrade_price", 4.1f),
+            Zone("zone_east", 7.1f),
+            Up("upgrade_speed", 9.4f),
+            Up("upgrade_growth", 12.7f),
+            Up("upgrade_capacity", 15.4f),
+            Up("upgrade_price", 19.1f),
+            Up("upgrade_speed", 23.2f),
+            Up("upgrade_capacity", 27.5f),
+            Up("upgrade_growth", 32.4f),
+            Zone("zone_west", 38.4f),
+            Up("upgrade_speed", 45.4f),
+            Up("upgrade_price", 54.1f),
+            Up("upgrade_capacity", 63.6f),
+            // Medio del juego (auditoría 2026-12, hallazgo 1): Crecimiento y Precio pasan de 6 a 9 niveles y las compras quedan cada
+            // ~10-12 min (antes, huecos de 13 a 20 min). Ver DECISIONES.md.
+            Up("upgrade_growth", 73.3f),
+            Zone("zone_north", 83.9f),
+            Up("upgrade_price", 94f),
+            Up("upgrade_growth", 103.6f),
+            Up("upgrade_price", 114f),
+            Zone("zone_northwest", 125f),
+            Up("upgrade_growth", 137.2f),
+            Up("upgrade_price", 147f),
+            Up("upgrade_growth", 158.6f),
+            Up("upgrade_price", 170f),
+            Zone("zone_northeast", 182.3f),
+            Up("upgrade_growth", 193.7f),
+            Up("upgrade_price", 204.2f),
+            Up("upgrade_growth", 216.4f),
+            Up("upgrade_price", 227.4f),
+            Up("upgrade_offline", 239.2f),   // B-01 (tanda 2): el Almacén es una compra de fin de juego (3 h y 4 h de tope offline)
+            Up("upgrade_offline", 249.7f),
         };
 
         private static Entry Zone(string id, float minutes) { return new Entry { ZoneId = id, Minutes = minutes }; }

@@ -39,6 +39,11 @@ namespace FarmIdle.Tests
 
         private static GameObject Player => GameObject.FindWithTag("Player");
 
+        private static RectTransform FindButtonRect(string name)
+        {
+            return (RectTransform)All<UnityEngine.UI.Button>().First(button => button.name == name).transform;
+        }
+
         private static PlotView[] InitialPlots()
         {
             // El campo inicial: el activo que está en el centro (las zonas cerradas tienen su campo apagado).
@@ -551,6 +556,20 @@ namespace FarmIdle.Tests
             Assert.IsFalse(edge.IsShowing);
             Assert.IsTrue(edge.IsLabelShowing, "A la vista ya no hay flecha del borde, pero el cartel sigue diciendo qué hacer.");
             Assert.IsTrue(edge.Area.Contains(edge.LabelPosition));
+
+            // Nunca tapa los botones de arriba: con la columna izquierda llena (Misiones, Nueva temporada, Semillas) el cartel baja.
+            float before = edge.LabelTopInset;
+            foreach (string name in new[] { "SeasonButton", "ShopButton" }) FindButtonRect(name).gameObject.SetActive(true);
+            yield return new WaitForSecondsRealtime(0.3f);   // la columna se reacomoda cada 0,2 s
+            RectTransform shop = FindButtonRect("ShopButton");
+            Assert.Greater(edge.LabelTopInset, before, "Con más botones a la izquierda el cartel baja.");
+            Vector3[] corners = new Vector3[4];
+            shop.GetWorldCorners(corners);
+            RectTransform label = (RectTransform)edge.transform.Find("GuideLabel");
+            Vector3[] labelCorners = new Vector3[4];
+            label.GetWorldCorners(labelCorners);
+            Assert.Less(labelCorners[1].y, corners[0].y, "El borde de arriba del cartel queda debajo de \"Semillas\".");
+            foreach (string name in new[] { "SeasonButton", "ShopButton" }) FindButtonRect(name).gameObject.SetActive(false);
 
             TutorialManager.Instance.Skip();
             yield return null;

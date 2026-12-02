@@ -10,7 +10,7 @@ namespace FarmIdle
     //     El tiempo fuera cuenta con un tope (GameConfig.OfflineBaseCapSeconds, 2 h) y solo si pasó el mínimo (OfflineMinSeconds).
     //   - Cuánto: OfflineMath.Coins con lo que rinden las parcelas abiertas (IProductionSource, registradas por los campos activos), el
     //     multiplicador de precio (mejoras x prestigio, sin buffs), la velocidad de crecimiento y la eficiencia del GameConfig, con un
-    //     tope en monedas por hora fuera (GameConfig.OfflineMaxCoinsPerHour; se aplica antes de Duplicar).
+    //     tope en monedas por hora fuera (MaxCoinsPerHour: crece con las zonas de la temporada 0; se aplica antes de Duplicar).
     //   - Reloj local, sin red: si la hora retrocedió no se acredita nada (R-08); si se adelantó, el tope limita el truco.
     //   - Nada se acredita solo: el resultado queda "pendiente" y la tarjeta de bienvenida ofrece Reclamar o Duplicar (video, ver
     //     RewardKind.OfflineDouble). Lo pendiente se guarda, así cerrar sin reclamar no lo pierde.
@@ -155,7 +155,35 @@ namespace FarmIdle
             ProgressionManager progression = ProgressionManager.Instance;
             double growth = (progression != null ? progression.Modifiers.GrowthSpeed : 1d) * PrestigeManager.GrowthFactor;
 
-            return OfflineMath.Coins(seconds, CapSeconds, BaseCoinsPerSecond, price, growth, _config.OfflineEfficiency, _config.OfflineMaxCoinsPerHour);
+            return OfflineMath.Coins(seconds, CapSeconds, BaseCoinsPerSecond, price, growth, _config.OfflineEfficiency, MaxCoinsPerHour);
+        }
+
+        // Hallazgo 5: el tope de monedas por hora fuera crece con las zonas de la temporada 0 compradas (GameConfig.OfflineMaxCoinsPerHourFor);
+        // las granjas de temporada no lo suben. Sin ProgressionManager cuenta 0 zonas.
+        public float MaxCoinsPerHour
+        {
+            get
+            {
+                if (_config == null) return 0f;
+
+                return _config.OfflineMaxCoinsPerHourFor(BaseZonesBought());
+            }
+        }
+
+        // Las zonas compradas de la temporada 0 (sin las granjas de temporada, F-24).
+        private int BaseZonesBought()
+        {
+            ProgressionManager progression = ProgressionManager.Instance;
+            if (progression == null) return 0;
+
+            int count = 0;
+            IReadOnlyList<ZoneData> zones = _config.Zones;
+            for (int i = 0; i < zones.Count; i++)
+            {
+                if (zones[i] != null && zones[i].RequiredSeason <= 0 && progression.IsZoneUnlocked(zones[i])) count++;
+            }
+
+            return count;
         }
 
         private static long SaturatingAdd(long a, long b)

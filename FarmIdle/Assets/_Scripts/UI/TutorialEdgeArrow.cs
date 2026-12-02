@@ -47,6 +47,13 @@ namespace FarmIdle
         [SerializeField, Min(0f), Tooltip("Franja de arriba (barra de nivel, monedas y botones) donde el cartel no entra, en unidades del Canvas.")]
         private float labelTopInset = 400f;
 
+        [SerializeField, Tooltip("Botones del HUD de arriba (columnas izquierda y derecha) que el cartel nunca tapa: si están prendidos, el cartel " +
+            "baja hasta quedar debajo del más bajo. La columna izquierda crece con Nueva temporada y Semillas, y en celulares altos (9:20) " +
+            "pasa la franja fija.")]
+        private RectTransform[] avoidAbove = new RectTransform[0];
+
+        private readonly Vector3[] _corners = new Vector3[4];
+
         private TutorialManager _tutorial;
         private Camera _camera;
         private IGuidePoint _guide;
@@ -242,13 +249,37 @@ namespace FarmIdle
             Rect rect = area.rect;
             Vector2 half = labelRoot.rect.size * 0.5f;
             float minX = rect.xMin + half.x + labelMargin, maxX = rect.xMax - half.x - labelMargin;
-            float minY = rect.yMin + half.y + labelMargin, maxY = rect.yMax - half.y - Mathf.Max(labelMargin, labelTopInset);
+            float topInset = Mathf.Max(Mathf.Max(labelMargin, labelTopInset), AvoidedTopInset(rect));
+            float minY = rect.yMin + half.y + labelMargin, maxY = rect.yMax - half.y - topInset;
             position.x = minX <= maxX ? Mathf.Clamp(position.x, minX, maxX) : rect.center.x;
             position.y = minY <= maxY ? Mathf.Clamp(position.y, minY, maxY) : rect.center.y;
 
             labelRoot.anchoredPosition = position;
             SetLabelShown(true);
         }
+
+        // Distancia desde el borde de arriba del área hasta debajo del botón prendido más bajo de 'avoidAbove' (más el margen). 0 si no
+        // hay ninguno. Sin asignaciones: las esquinas van a un arreglo guardado.
+        private float AvoidedTopInset(Rect rect)
+        {
+            float inset = 0f;
+            if (avoidAbove == null) return inset;
+
+            for (int i = 0; i < avoidAbove.Length; i++)
+            {
+                RectTransform button = avoidAbove[i];
+                if (button == null || !button.gameObject.activeInHierarchy) continue;
+
+                button.GetWorldCorners(_corners);   // 0 = abajo a la izquierda
+                float bottom = area.InverseTransformPoint(_corners[0]).y;
+                inset = Mathf.Max(inset, rect.yMax - bottom + labelMargin);
+            }
+
+            return inset;
+        }
+
+        // Para pruebas: lo que el cartel deja libre arriba con los botones prendidos ahora.
+        public float LabelTopInset => area != null ? Mathf.Max(Mathf.Max(labelMargin, labelTopInset), AvoidedTopInset(area.rect)) : labelTopInset;
 
         private void SetLabelShown(bool shown)
         {

@@ -3,10 +3,10 @@ using UnityEngine;
 
 namespace FarmIdle
 {
-    // El pad "Ver video": parado encima un momento, le pide a AdsManager el anuncio de su recompensa (hoy, un fertilizante). Nunca
-    // habla con un SDK: la única puerta es AdsManager.TryRequest, que pasa el juego a AdShowing, muestra el anuncio y otorga la
-    // recompensa SOLO si se completó. El pad solo ofrece y explica por qué no se puede (enfriamiento, stock lleno, sin anuncio).
-    // Pedir un video es siempre una decisión del jugador: hay que quedarse parado, con la barra llenándose, y se pide una vez por visita.
+    // El pad "Ver video": parado encima un momento, le pide a AdsManager que abra el panel de oferta de su recompensa (D-16). El panel,
+    // con el juego en pausa, ofrece "Ver video", "Comprar con monedas" y "No, gracias" (CrazyGames: el botón del video no puede estar en
+    // pleno juego y tiene que haber una alternativa sin video). El pad nunca pide el anuncio ni habla con un SDK; solo ofrece y explica
+    // por qué no se puede (enfriamiento, stock lleno, sin anuncio). Hay que quedarse parado, con la barra llenándose, y abre una vez por visita.
     public class RewardPad : DwellPad
     {
         [SerializeField, Tooltip("La recompensa que da el video de este pad.")]
@@ -39,12 +39,12 @@ namespace FarmIdle
 
         protected override bool CanAct()
         {
-            return _ads != null && reward != null && _ads.Evaluate(reward) == AdRequestStatus.Ready;
+            return _ads != null && reward != null && _ads.CanOpenOffer(reward);
         }
 
         protected override bool Act()
         {
-            return _ads != null && reward != null && _ads.TryRequest(reward) == AdRequestStatus.Started;
+            return _ads != null && reward != null && _ads.TryOpenOffer(reward);
         }
 
         protected override void OnBlocked()
@@ -58,7 +58,9 @@ namespace FarmIdle
 
             AdRequestStatus status = _ads.Evaluate(reward);
             int seconds = Mathf.CeilToInt(Mathf.Max(_ads.RewardCooldownRemaining(reward), _ads.AdCooldownRemaining()));
-            return (int)status * 100000 + Mathf.Min(seconds, 999) * 100 + Mathf.Min(TitleKey(), 99);
+            int buyable = status != AdRequestStatus.Ready && _ads.CanBuyWithCoins(reward) ? 1 : 0;
+            int key = buyable * 10000000 + (int)status * 100000 + Mathf.Min(seconds, 999) * 100 + Mathf.Min(TitleKey(), 99);
+            return buyable == 1 ? unchecked(key * 31 + (int)_ads.CoinPrice(reward)) : key;   // el precio sube al abrir una zona
         }
 
         // Para los pads cuyo título cambia con el tiempo (el símbolo de oferta cuenta los segundos que le quedan).
@@ -78,7 +80,16 @@ namespace FarmIdle
                 return _text.ToString();
             }
 
-            switch (_ads.Evaluate(reward))
+            AdRequestStatus status = _ads.Evaluate(reward);
+
+            // Sin video ahora pero con monedas alcanza: el pad igual abre el panel (la alternativa sin video).
+            if (status != AdRequestStatus.Ready && _ads.CanBuyWithCoins(reward))
+            {
+                _text.Append(Loc.Format("pad.buy_for", _ads.CoinPrice(reward)));
+                return _text.ToString();
+            }
+
+            switch (status)
             {
                 case AdRequestStatus.Ready:
                     _text.Append(Loc.Get("pad.watch"));
@@ -98,6 +109,10 @@ namespace FarmIdle
 
                 case AdRequestStatus.NoAd:
                     _text.Append("<color=#F0F0E0>").Append(Loc.Get("pad.no_ad")).Append("</color>");
+                    break;
+
+                case AdRequestStatus.AdBlocked:   // CrazyGames: con bloqueador se avisa, nunca un video que no hace nada
+                    _text.Append("<color=#F0F0E0>").Append(Loc.Get("pad.adblock")).Append("</color>");
                     break;
 
                 default:

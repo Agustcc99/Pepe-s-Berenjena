@@ -129,11 +129,13 @@ namespace FarmIdle
 
         private void RefreshDoubleButton()
         {
-            bool offered = AdPolicy.RewardedAdsOffered;   // sin anuncios (Basic Launch de la web) el botón no existe
+            // Sin anuncios (Basic Launch de la web) o con bloqueador de anuncios (CrazyGames: nunca un video que no hace nada) el botón no existe.
+            AdRequestStatus status = _ads != null && reward != null ? _ads.Evaluate(reward) : AdRequestStatus.NoAd;
+            bool offered = AdPolicy.RewardedAdsOffered && status != AdRequestStatus.AdBlocked;
             doubleButton.gameObject.SetActive(offered);
             if (!offered) return;
 
-            doubleButton.interactable = _ads != null && reward != null && _ads.Evaluate(reward) == AdRequestStatus.Ready;
+            doubleButton.interactable = status == AdRequestStatus.Ready;
         }
 
         // 12.345 en español y 12,345 en inglés.

@@ -86,6 +86,59 @@ async function crazyGames() {
   w = load('crazygames-adapter.js', {});
   w.FarmIdlePortal.gameplay(true);
   assert.strictEqual(w.FarmIdlePortal.locale(), null);
+  assert.strictEqual(w.FarmIdlePortal.muted(), false);
+  assert.strictEqual(w.FarmIdleAdAdapter.adblocked(), false);
+
+  // Full Launch: started() avisa el inicio real del video, una sola vez y antes del resultado.
+  const order = [];
+  w = load('crazygames-adapter.js', make((cb) => { cb.adStarted(); cb.adStarted(); cb.adFinished(); }));
+  await tick();
+  w.FarmIdleAdAdapter.showRewarded('x', (r) => order.push(r), () => order.push('started'));
+  assert.deepStrictEqual(order, ['started', 'rewarded']);
+
+  // Sin anuncio no hay started; y un adaptador viejo sin started() sigue andando.
+  order.length = 0;
+  w = load('crazygames-adapter.js', make((cb) => { cb.adError({ code: 'unfilled' }); }));
+  await tick();
+  w.FarmIdleAdAdapter.showRewarded('x', (r) => order.push(r), () => order.push('started'));
+  assert.deepStrictEqual(order, ['nofill']);
+
+  // Adblock por hasAdblock() (promesa): no hay video y adblocked() lo informa.
+  const withAdblock = (value) => ({
+    CrazyGames: { SDK: { init: () => Promise.resolve(), ad: { hasAdblock: () => Promise.resolve(value), requestAd: () => { throw new Error('no se pide'); } } } }
+  });
+  w = load('crazygames-adapter.js', withAdblock(true));
+  await tick();
+  assert.strictEqual(w.FarmIdleAdAdapter.adblocked(), true);
+  assert.strictEqual(w.FarmIdleAdAdapter.isReady('x'), false, 'Con bloqueador no se ofrece el video');
+  c = once();
+  w.FarmIdleAdAdapter.showRewarded('x', c.done);
+  assert.deepStrictEqual(c.calls, ['nofill'], 'Con bloqueador no se llama al SDK');
+  w = load('crazygames-adapter.js', withAdblock(false));
+  await tick();
+  assert.strictEqual(w.FarmIdleAdAdapter.adblocked(), false);
+  assert.strictEqual(w.FarmIdleAdAdapter.isReady('x'), true);
+
+  // Adblock descubierto por el error 'adblock' al pedir: desde ahí no se ofrece más.
+  w = load('crazygames-adapter.js', make((cb) => { cb.adError({ code: 'adblock' }); }));
+  await tick();
+  c = once();
+  w.FarmIdleAdAdapter.showRewarded('x', c.done);
+  assert.deepStrictEqual(c.calls, ['nofill']);
+  assert.strictEqual(w.FarmIdleAdAdapter.adblocked(), true);
+  assert.strictEqual(w.FarmIdleAdAdapter.isReady('x'), false);
+
+  // muteAudio del portal: valor inicial y cambios por el listener.
+  let settingsListener = null;
+  w = load('crazygames-adapter.js', {
+    CrazyGames: { SDK: { init: () => Promise.resolve(), game: { settings: { muteAudio: true }, addSettingsChangeListener: (fn) => { settingsListener = fn; } } } }
+  });
+  await tick();
+  assert.strictEqual(w.FarmIdlePortal.muted(), true, 'Arranca silenciado si el portal lo pide');
+  settingsListener({ muteAudio: false, disableChat: false });
+  assert.strictEqual(w.FarmIdlePortal.muted(), false);
+  settingsListener({ muteAudio: true });
+  assert.strictEqual(w.FarmIdlePortal.muted(), true);
 
   // Con el SDK cargado en el <head> (el documento sigue en 'loading') el init espera al DOM: el SDK real agrega cosas al <body>.
   let inits = 0;

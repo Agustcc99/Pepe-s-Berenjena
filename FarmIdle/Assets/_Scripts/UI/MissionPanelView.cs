@@ -29,6 +29,9 @@ namespace FarmIdle
 
         [SerializeField] private Button openButton;
         [SerializeField] private TMP_Text openLabel;
+        [SerializeField, Tooltip("V-17: globito con la cantidad para reclamar (opcional; sin él, la cantidad va entre paréntesis en el botón).")]
+        private GameObject badge;
+        [SerializeField] private TMP_Text badgeLabel;
         [SerializeField, Tooltip("El fondo oscuro con la tarjeta (arranca apagado).")]
         private GameObject panel;
         [SerializeField] private Button closeButton;
@@ -128,8 +131,13 @@ namespace FarmIdle
                 _shownClaimable = claimable;
                 _text.Clear();
                 _text.Append(Loc.Get("mission.button"));
-                if (claimable > 0) _text.Append(" (").Append(claimable).Append(')');
+                if (claimable > 0 && badge == null) _text.Append(" (").Append(claimable).Append(')');
                 openLabel.text = _text.ToString();
+                if (badge != null)
+                {
+                    badge.SetActive(claimable > 0);
+                    if (claimable > 0 && badgeLabel != null) badgeLabel.text = Mathf.Min(claimable, 9).ToString();
+                }
             }
 
             bool allClaimed = AllClaimed();

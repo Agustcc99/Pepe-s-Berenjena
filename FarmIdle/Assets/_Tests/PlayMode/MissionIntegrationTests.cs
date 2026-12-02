@@ -33,7 +33,8 @@ namespace FarmIdle.Tests
 
         private static GameObject Backdrop => All<Transform>().First(t => t.name == "MissionBackdrop").gameObject;
         private static Button MissionButton => All<Button>().First(b => b.name == "MissionButton");
-        private static TMP_Text ButtonLabel => MissionButton.GetComponentInChildren<TMP_Text>();
+        private static TMP_Text ButtonLabel => MissionButton.transform.Find("Label").GetComponent<TMP_Text>();
+        private static Transform Badge => MissionButton.transform.Find("Badge");
 
         private static IEnumerator StartPlaying()
         {
@@ -98,7 +99,10 @@ namespace FarmIdle.Tests
             Harvest(missions.DataAt(harvest).Target);
 
             Assert.IsTrue(missions.IsCompleteAt(harvest));
-            Assert.AreEqual("Misiones (1)", ButtonLabel.text, "El botón avisa que hay un premio listo.");
+            // V-17: la cantidad va en el globito rojo y el texto queda limpio.
+            Assert.AreEqual("Misiones", ButtonLabel.text);
+            Assert.IsTrue(Badge.gameObject.activeSelf, "El botón avisa con el globito que hay un premio listo.");
+            Assert.AreEqual("1", Badge.GetComponentInChildren<TMP_Text>().text);
 
             MissionButton.onClick.Invoke();
             Button claim = Backdrop.transform.Find("Card/Row" + harvest + "/ClaimButton").GetComponent<Button>();
@@ -119,6 +123,7 @@ namespace FarmIdle.Tests
             Assert.IsFalse(claim.interactable, "Ya reclamada.");
             Assert.AreEqual("Reclamada", Backdrop.transform.Find("Card/Row" + harvest + "/ClaimButton/Label").GetComponent<TMP_Text>().text);
             Assert.AreEqual("Misiones", ButtonLabel.text);
+            Assert.IsFalse(Badge.gameObject.activeSelf, "Sin nada para reclamar, el globito se apaga.");
 
             claim.onClick.Invoke();
             Assert.AreEqual(before + reward, EconomyManager.Instance.Balance, "No se cobra dos veces.");

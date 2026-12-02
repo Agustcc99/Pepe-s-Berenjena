@@ -56,6 +56,13 @@ namespace FarmIdle
             return beyond <= 0L ? 0 : (int)Math.Min(int.MaxValue, beyond / BonusPointXp);
         }
 
+        // Auditoría 2026-12 (hallazgo 2): con los perks llenos la XP seguía sin dar nada. Los pasos de BonusPointXp que siguen a los
+        // 'pointsToFill' puntos extra que llenan los perks son recompensas (un fertilizante cada una). Cuántas dio esa XP total.
+        public int RewardsPast(long xp, int pointsToFill)
+        {
+            return Math.Max(0, BonusPoints(xp) - Math.Max(0, pointsToFill));
+        }
+
         // Cuánta XP lleva hacia el próximo punto extra y cuánta pide (antes del tope: 0 y 0).
         public void BonusProgress(long xp, out long intoPoint, out long neededForNext)
         {

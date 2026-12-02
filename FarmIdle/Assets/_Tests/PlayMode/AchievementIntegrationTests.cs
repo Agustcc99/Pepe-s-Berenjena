@@ -63,7 +63,11 @@ namespace FarmIdle.Tests
             yield return null;
 
             Assert.AreEqual(1, achievements.ClaimableCount);
-            Assert.AreEqual(Loc.Get("achievement.button") + " (1)", openLabel.text, "El botón avisa cuántos premios hay para reclamar.");
+            // V-17: la cantidad va en el globito rojo y el texto queda limpio.
+            Assert.AreEqual(Loc.Get("achievement.button"), openLabel.text);
+            Transform badge = open.transform.Find("Badge");
+            Assert.IsTrue(badge != null && badge.gameObject.activeSelf, "El botón avisa con el globito que hay premios para reclamar.");
+            Assert.AreEqual("1", badge.GetComponentInChildren<TMP_Text>().text, "El globito dice cuántos.");
 
             open.onClick.Invoke();
             Assert.IsTrue(view.IsOpen);

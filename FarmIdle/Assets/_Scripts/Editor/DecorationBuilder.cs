@@ -304,11 +304,20 @@ namespace FarmIdle.EditorTools
         {
             if (icon == Phase8SceneBuilder.PadIcon.Skin)
             {
-                // Un muñeco naranja como el jugador (cápsula y nariz) con una estrella a un lado: "cambiar de color".
-                mesh.AddCylinder(new Vector3(0f, y + 0.65f, 0f), 0.4f, 0.7f, 12, Quaternion.identity, Palette.CarrotOrange);
-                mesh.AddSphere(new Vector3(0f, y + 1.0f, 0f), 0.4f, Palette.CarrotOrange);
-                mesh.AddSphere(new Vector3(0f, y + 0.3f, 0f), 0.4f, Palette.CarrotOrange);
-                mesh.AddBox(new Vector3(0f, y + 1.1f, -0.42f), new Vector3(0.26f, 0.26f, 0.26f), Quaternion.identity, Palette.White);
+                // V-17: un muñequito como el jugador (cuerpo redondo con su cara, mirando a la cámara) con corona dorada, y una
+                // estrella a un lado: "cambiar de aspecto".
+                Quaternion toCamera = Quaternion.Euler(0f, 180f, 0f);
+                var body = new Vector3(0f, y + 0.66f, 0f);
+                mesh.AddEllipsoid(body, new Vector3(0.42f, 0.64f, 0.42f), Quaternion.identity, 8, 16, Palette.CarrotOrange, null, true);
+                mesh.AddTransformed(CharacterMeshes.Face(), body + new Vector3(0f, -0.1f, 0f), toCamera, 0.84f);
+                mesh.AddEllipsoid(body + new Vector3(0f, 0.14f, -0.41f), new Vector3(0.07f, 0.06f, 0.05f), Quaternion.identity, 3, 8, Palette.White, null, true);
+                mesh.AddCylinder(body + new Vector3(0f, 0.62f, 0f), 0.26f, 0.14f, 16, Quaternion.identity, Palette.WheatGold);
+                for (int spike = 0; spike < 5; spike++)
+                {
+                    Vector3 around = Quaternion.Euler(0f, spike * 72f, 0f) * new Vector3(0f, 0f, 0.21f);
+                    mesh.AddCone(body + new Vector3(0f, 0.68f, 0f) + around, 0.07f, body + new Vector3(0f, 0.88f, 0f) + around * 1.1f, 5, Palette.WheatGold);
+                }
+
                 mesh.AddBox(new Vector3(0.78f, y + 0.9f, 0f), new Vector3(0.34f, 0.34f, 0.08f), Quaternion.Euler(0f, 0f, 45f), Palette.Flower);
                 mesh.AddBox(new Vector3(0.78f, y + 0.9f, 0f), new Vector3(0.34f, 0.34f, 0.08f), Quaternion.identity, Palette.Purple);
                 return;
@@ -316,16 +325,8 @@ namespace FarmIdle.EditorTools
 
             if (icon == Phase8SceneBuilder.PadIcon.Truck)
             {
-                // Un camioncito de costado: caja de madera, cabina roja, ruedas y una estrella dorada arriba ("mejorar").
-                mesh.AddBox(new Vector3(-0.2f, y + 0.55f, 0f), new Vector3(1.0f, 0.5f, 0.6f), Quaternion.identity, Palette.Wood);
-                mesh.AddBox(new Vector3(0.55f, y + 0.5f, 0f), new Vector3(0.5f, 0.6f, 0.6f), Quaternion.identity, Palette.TomatoRed);
-                mesh.AddBox(new Vector3(0.62f, y + 0.62f, -0.31f), new Vector3(0.28f, 0.22f, 0.02f), Quaternion.identity, Palette.Cream);
-                Quaternion axisZ = Quaternion.Euler(90f, 0f, 0f);
-                foreach (float x in new[] { -0.55f, 0.55f })
-                {
-                    mesh.AddCylinder(new Vector3(x, y + 0.22f, -0.3f), 0.22f, 0.12f, 10, axisZ, Palette.SoilDark);
-                    mesh.AddCylinder(new Vector3(x, y + 0.22f, 0.3f), 0.22f, 0.12f, 10, axisZ, Palette.SoilDark);
-                }
+                // V-17: el camión rojo de la primera mejora en miniatura, de costado (la cabina hacia +X), y una estrella dorada arriba ("mejorar").
+                mesh.AddTransformed(MarketMeshes.BuildTruck(1), new Vector3(0f, y, 0f), Quaternion.Euler(0f, 90f, 0f), 0.42f);
 
                 mesh.AddBox(new Vector3(0f, y + 1.3f, 0f), new Vector3(0.3f, 0.3f, 0.08f), Quaternion.Euler(0f, 0f, 45f), Palette.WheatGold);
                 mesh.AddBox(new Vector3(0f, y + 1.3f, 0f), new Vector3(0.3f, 0.3f, 0.08f), Quaternion.identity, Palette.WheatGold);

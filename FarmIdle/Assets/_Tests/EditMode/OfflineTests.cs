@@ -129,7 +129,8 @@ namespace FarmIdle.Tests
         {
             Assert.AreEqual(0.15f, _config.OfflineEfficiency, 1e-6f, "B-11: 15% de eficiencia (antes 25%).");
             Assert.AreEqual(7200f, _config.OfflineBaseCapSeconds, "DEC-5: 2 h de tope base.");
-            Assert.AreEqual(15000f, _config.OfflineMaxCoinsPerHour, "B-11: 15.000 monedas por hora fuera (antes 25.000; provisorio).");
+            Assert.AreEqual(15000f, _config.OfflineMaxCoinsPerHour, "B-11: 15.000 monedas por hora fuera sin zonas compradas (antes 25.000).");
+            Assert.AreEqual(1.32f, _config.OfflineCapStepPerZone, 1e-6f, "Hallazgo 5: el tope crece x1,32 por zona de la temporada 0.");
             Assert.Greater(_config.OfflineMinSeconds, 0f);
             Assert.Less(_config.OfflineMinSeconds, _config.OfflineBaseCapSeconds);
 
@@ -137,6 +138,58 @@ namespace FarmIdle.Tests
             Assert.IsNotNull(doubleReward, "Falta la recompensa de duplicar (¿corriste FarmIdle > Fase 2 > Construir assets y escenas?).");
             Assert.AreEqual(0f, doubleReward.CooldownSeconds);
             Assert.IsFalse(doubleReward.IsBuff);
+        }
+
+        [Test]
+        public void TheCapPerHour_GrowsWithTheZones_AndIsRounded()
+        {
+            float[] expected = { 15000f, 20000f, 26000f, 34500f, 45500f, 60000f };
+            for (int zones = 0; zones < expected.Length; zones++) Assert.AreEqual(expected[zones], _config.OfflineMaxCoinsPerHourFor(zones), "Zonas: " + zones);
+            Assert.AreEqual(15000f, _config.OfflineMaxCoinsPerHourFor(-1), "Sin zonas es el base.");
+
+            GameConfig copy = UnityEngine.Object.Instantiate(_config);
+            try
+            {
+                var serialized = new SerializedObject(copy);
+                serialized.FindProperty("offlineCapStepPerZone").floatValue = 1f;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+                Assert.AreEqual(15000f, copy.OfflineMaxCoinsPerHourFor(5), "Factor 1 = tope fijo.");
+
+                serialized.FindProperty("offlineCapStepPerZone").floatValue = 2f;
+                serialized.FindProperty("offlineMaxCoinsPerHour").floatValue = 0f;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+                Assert.AreEqual(0f, copy.OfflineMaxCoinsPerHourFor(5), "Tope 0 = sin límite, no se multiplica.");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(copy);
+            }
+        }
+
+        [Test]
+        public void TheManager_UsesTheCapOfTheBaseZonesBought_AndSeasonFarmsDoNotRaiseIt()
+        {
+            OfflineManager offline = CreateOffline(400f, out _, out _);
+            Assert.AreEqual(15000f, offline.MaxCoinsPerHour, "Sin ProgressionManager cuenta 0 zonas.");
+
+            Create<BackpackManager>().Initialize(_config);
+            ProgressionManager progression = Create<ProgressionManager>();
+            progression.Initialize(_config);
+            string[] baseZones = _config.Zones.Where(zone => zone.RequiredSeason == 0).Select(zone => zone.Id).ToArray();
+            string[] seasonFarms = _config.Zones.Where(zone => zone.RequiredSeason > 0).Select(zone => zone.Id).ToArray();
+            Assert.AreEqual(5, baseZones.Length);
+
+            progression.Restore(new ProgressData { unlockedZones = baseZones.Take(2).ToArray() });
+            Assert.AreEqual(_config.OfflineMaxCoinsPerHourFor(2), offline.MaxCoinsPerHour);
+
+            progression.Restore(new ProgressData { unlockedZones = baseZones.Concat(seasonFarms).ToArray() });
+            Assert.AreEqual(8, progression.UnlockedZoneCount);
+            Assert.AreEqual(60000f, offline.MaxCoinsPerHour, "Las granjas de temporada no suben el tope: cuentan las 5 de la temporada 0.");
+
+            // Producción enorme (400/s base): 2 h fuera se acreditan al tope de las 5 zonas, 120.000.
+            offline.Restore(SaveAwayFor(TimeSpan.FromHours(2)));
+            offline.Resolve();
+            Assert.AreEqual(120000L, offline.PendingCoins);
         }
 
         // ---------- El manager ----------

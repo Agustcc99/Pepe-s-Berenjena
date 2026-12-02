@@ -50,6 +50,7 @@ namespace FarmIdle
             _progression.Changed += OnProgressChanged;
             _progression.LevelChanged += OnLevelChanged;
             _progression.BonusPointEarned += OnBonusPointEarned;
+            _progression.XpRewardEarned += OnXpRewardEarned;
             Loc.Changed += Refresh;
             if (levelUpLabel != null) levelUpLabel.gameObject.SetActive(false);
             Refresh();
@@ -63,6 +64,7 @@ namespace FarmIdle
                 _progression.Changed -= OnProgressChanged;
                 _progression.LevelChanged -= OnLevelChanged;
                 _progression.BonusPointEarned -= OnBonusPointEarned;
+                _progression.XpRewardEarned -= OnXpRewardEarned;
                 _progression = null;
             }
 
@@ -94,6 +96,13 @@ namespace FarmIdle
             StartBanner(Loc.Get("hud.bonus_point"));
         }
 
+        // Con los perks llenos cada paso de XP da un fertilizante (o sus monedas si el stock está lleno): mismo cartel que el punto extra.
+        private void OnXpRewardEarned(int fertilizer, long coins)
+        {
+            Refresh();
+            StartBanner(fertilizer > 0 ? Loc.Format("hud.xp_reward_fertilizer", fertilizer) : Loc.Format("hud.xp_reward_coins", AchievementData.FormatNumber(coins)));
+        }
+
         private void StartBanner(string text)
         {
             if (_levelUpRoutine != null) StopCoroutine(_levelUpRoutine);
@@ -106,7 +115,7 @@ namespace FarmIdle
 
             int level = _progression.Level;
             _progression.GetLevelProgress(out long into, out long needed);
-            // En el nivel máximo la barra muestra el avance al próximo punto extra (hasta poder llenar todos los perks).
+            // En el nivel máximo la barra muestra el avance al próximo punto extra y, con los perks llenos, a la próxima recompensa.
             if (needed <= 0L && _progression.IsMaxLevel) _progression.GetBonusProgress(out into, out needed);
 
             if (levelLabel != null)

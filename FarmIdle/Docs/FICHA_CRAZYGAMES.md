@@ -33,7 +33,7 @@ Borrador de Claude, 2026-11-15. Los textos van en **inglés** (el portal lo exig
 
 ## 3. Paso a paso
 
-1. Entrar a <https://developer.crazygames.com/> con tu cuenta (D-02) y completar **Billing** si todavía no está (la doc dice que hace falta para enviar; se puede elegir retener los pagos).
+1. ~~Completar **Billing**~~ **Hecho (2026-12-01):** Tipalti completo con "Hold payments" (sin método de cobro todavía; se elige antes del Full Launch, con el contador) y "no registrado en el IVA de la UE".
 2. **Submit a game** → elegir Unity/HTML5 → arrastrar el contenido de `Web-CrazyGames/`.
 3. Pegar título, descripción y controles de la sección 1. Orientación móvil: **vertical (portrait)**.
 4. Subir las 3 portadas.

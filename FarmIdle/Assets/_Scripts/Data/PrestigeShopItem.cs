@@ -55,15 +55,16 @@ namespace FarmIdle
             return kind == PrestigeShopKind.GrowthSpeed || kind == PrestigeShopKind.SellPrice || kind == PrestigeShopKind.XpGain ? 1f : 0f;
         }
 
-        // La tabla de fábrica (6 mejoras x 3 niveles). Los números se ajustan en el asset GameConfig.
+        // La tabla de fábrica (6 mejoras; Crecimiento y Precio con 5 niveles desde la auditoría 2026-12, hallazgo 4: sumidero de
+        // semillas para después de la temporada 8). ProgressionData.ApplyBalance la copia al asset GameConfig.
         public static PrestigeShopItem[] Defaults()
         {
             return new[]
             {
                 new PrestigeShopItem("shop_coins", PrestigeShopKind.StartCoins, new[] { 1, 1, 2 }, new[] { 300f, 1000f, 3000f }),
-                new PrestigeShopItem("shop_growth", PrestigeShopKind.GrowthSpeed, new[] { 1, 2, 3 }, new[] { 1.1f, 1.2f, 1.35f }),
+                new PrestigeShopItem("shop_growth", PrestigeShopKind.GrowthSpeed, new[] { 1, 2, 3, 4, 5 }, new[] { 1.1f, 1.2f, 1.35f, 1.5f, 1.65f }),
                 new PrestigeShopItem("shop_offline", PrestigeShopKind.OfflineCap, new[] { 1, 1, 2 }, new[] { 3600f, 7200f, 14400f }),
-                new PrestigeShopItem("shop_sell", PrestigeShopKind.SellPrice, new[] { 2, 3, 4 }, new[] { 1.1f, 1.2f, 1.3f }),
+                new PrestigeShopItem("shop_sell", PrestigeShopKind.SellPrice, new[] { 2, 3, 4, 5, 6 }, new[] { 1.1f, 1.2f, 1.3f, 1.4f, 1.5f }),
                 new PrestigeShopItem("shop_fert", PrestigeShopKind.StartFertilizer, new[] { 1, 1, 2 }, new[] { 1f, 2f, 3f }),
                 new PrestigeShopItem("shop_xp", PrestigeShopKind.XpGain, new[] { 1, 2, 2 }, new[] { 1.15f, 1.3f, 1.5f })
             };

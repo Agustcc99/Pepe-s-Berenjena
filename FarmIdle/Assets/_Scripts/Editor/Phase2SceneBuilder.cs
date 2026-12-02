@@ -104,6 +104,9 @@ namespace FarmIdle.EditorTools
             CreateProbePrefab();
             KenneyArt.Prepare();                 // arte de Kenney compuesto y sus colores en la paleta (antes de escribirla)
             SceneryBuilder.Prepare();            // entorno (V-02): compone bosque y prado y registra sus colores en la paleta
+            CropShapes.Prepare();                // V-16: colores de los cultivos (antes de escribir la paleta)
+            CharacterMeshes.Prepare();           // V-16: colores de la cara y de las sombras de los sombreros
+            MarketMeshes.Prepare();              // V-17: vidrios del camión
             Phase3SceneBuilder.CreateAssets();   // paleta, mallas y plantas; engancha cada planta a su CropData
             SceneryBuilder.CreateAssets();       // mallas del bosque y del prado
             Phase4SceneBuilder.CreateAssets();   // productos apilados; engancha cada uno a su CropData y guarda la capacidad de la mochila
@@ -371,6 +374,7 @@ namespace FarmIdle.EditorTools
             HudBuilder.BuildLeftColumn(hud);         // Misiones / Temporada / Semillas: los apagados no dejan hueco
             Phase11SceneBuilder.BuildHud(hud, canvas.transform);  // botón "Logros" y su tarjeta con scroll (F-06)
             Phase12SceneBuilder.BuildHud(hud, canvas.transform);  // botón "Premio diario" y su tarjeta de 7 días (F-07)
+            HudBuilder.WireGuideAvoidance(hud);      // el cartel de la guía nunca tapa los botones de arriba (visto en celulares altos)
             BuildDebugPanel(hud, probePrefab);
             Phase8SceneBuilder.BuildAdOverlay(canvas.transform);   // la capa de "anuncio en pantalla", encima del HUD
             BuildTapToPlay(canvas.transform);

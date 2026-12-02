@@ -95,6 +95,43 @@ namespace FarmIdle.Tests
             Assert.AreEqual(0L, needed);
         }
 
+        // Auditoría 2026-12 (hallazgo 2): pasados los puntos que llenan los perks, cada paso más de XP es una recompensa.
+        [Test]
+        public void LevelCurve_RewardsPast_CountOnlyTheStepsAfterThePerksAreFull()
+        {
+            var curve = new LevelCurve(125, 20);
+            const long cap = 45125L, step = 4625L;
+
+            Assert.AreEqual(0, curve.RewardsPast(0L, 3));
+            Assert.AreEqual(0, curve.RewardsPast(cap + 3 * step, 3), "Los 3 primeros pasos son los puntos que llenan los perks.");
+            Assert.AreEqual(0, curve.RewardsPast(cap + 4 * step - 1L, 3));
+            Assert.AreEqual(1, curve.RewardsPast(cap + 4 * step, 3));
+            Assert.AreEqual(5, curve.RewardsPast(cap + 8 * step + 10L, 3));
+            Assert.AreEqual(2, curve.RewardsPast(cap + 2 * step, 0), "Sin puntos por llenar, cada paso ya es recompensa.");
+            Assert.AreEqual(2, curve.RewardsPast(cap + 2 * step, -4), "Un negativo cuenta como 0.");
+            Assert.AreEqual(int.MaxValue - 3, curve.RewardsPast(long.MaxValue, 3), "Una XP gigante no desborda.");
+        }
+
+        // Con los datos reales: el juego da 19 puntos por nivel y los perks piden 50; los 31 que faltan son puntos extra, y recién el paso
+        // siguiente es la primera recompensa (la auditoría mide cuándo pasa: ~7,5 h de juego real).
+        [Test]
+        public void RealData_TheFirstRewardComesRightAfterTheExtraPointsThatFillThePerks()
+        {
+            string[] guids = UnityEditor.AssetDatabase.FindAssets("t:GameConfig");
+            GameConfig config = UnityEditor.AssetDatabase.LoadAssetAtPath<GameConfig>(UnityEditor.AssetDatabase.GUIDToAssetPath(guids[0]));
+            var curve = new LevelCurve(config.LevelBaseXp, config.MaxLevel);
+
+            int capacity = 0;
+            foreach (PerkData perk in config.Perks) capacity += perk.MaxPicks;
+            int toFill = capacity - (config.MaxLevel - 1);
+            Assert.Greater(toFill, 0, "Los niveles solos no llenan los perks: hacen falta puntos extra antes de las recompensas.");
+
+            long full = curve.XpForLevel(curve.MaxLevel) + toFill * curve.BonusPointXp;
+            Assert.AreEqual(toFill, curve.BonusPoints(full));
+            Assert.AreEqual(0, curve.RewardsPast(full + curve.BonusPointXp - 1L, toFill));
+            Assert.AreEqual(1, curve.RewardsPast(full + curve.BonusPointXp, toFill));
+        }
+
         [Test]
         public void LevelCurve_RejectsNonsenseSettings()
         {

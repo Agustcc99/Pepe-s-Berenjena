@@ -31,7 +31,7 @@ Tests: EditMode y PlayMode (en Assets/_Tests)
 - Puntos de encuentro: `PlotCensus` (las parcelas, para gameplay y UI), la billetera de `EconomyManager` y la mochila de `BackpackManager`.
 - Estados del juego (`GameManager` define las transiciones): `Boot` → `Ready` (esperando "Tap to Play") → `Playing` ⇄ `Paused` / `AdShowing` (el mundo queda congelado).
 - Servicios detrás de interfaces: `IAdService` (Mock, Web, AdMob, No), `IAnalytics` (Null, Console), `IVibrator`, `ISaveStorage` (archivo, memoria, espejado). AdMob solo compila en Android con `FARMIDLE_ADMOB`.
-- Web: `WebPortal.cs` es el puente con la jslib; el adaptador JS está en `FarmIdle/WebPortals/crazygames-adapter.js`; `PortalManager` avisa cuándo empieza y se corta el gameplay.
+- Web: `WebPortal.cs` es el puente con la jslib; el adaptador JS está en `FarmIdle/WebPortals/crazygames-adapter.js`; `PortalManager` avisa cuándo empieza y se corta el gameplay y lee el `muteAudio` del portal cada 0,5 s (va antes del `AudioManager`, que lo escucha). Anuncios web: con bloqueador `AdsManager.Evaluate` da `AdBlocked` (el pad avisa, el "Duplicar" se oculta) y el audio se calla con el aviso `started` del video, no al pedir (`AdsManager.AwaitingPlayback`). Pads de video (D-16): `RewardPad` llama `AdsManager.TryOpenOffer` (pausa el juego, evento `OfferOpened`); `RewardOfferView` (UI, armado en `HudBuilder.BuildOfferCard`) muestra el panel y responde con `AcceptOfferVideo` / `AcceptOfferCoins` / `DeclineOffer`.
 
 ## 3. Arranque (`Bootstrapper.CreateServices`)
 

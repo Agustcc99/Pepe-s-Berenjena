@@ -81,6 +81,22 @@ namespace FarmIdle.Tests
             yield return FieldIntegrationTests.WalkTo(Player, pad);
         }
 
+        // D-16: parado en un pad de video se abre el panel de oferta con el juego en pausa; "Ver video" pide el anuncio.
+        private static IEnumerator AcceptOfferVideo(RewardData reward)
+        {
+            yield return WaitFor(() => AdsManager.Instance.OpenOffer != null, 4f);
+            Assert.AreSame(reward, AdsManager.Instance.OpenOffer, "Quedarse parado abre el panel de esa recompensa.");
+            Assert.AreEqual(GameState.Paused, GameManager.Instance.State, "Con el panel abierto el juego está en pausa (no es pantalla de juego activo).");
+
+            RewardOfferView view = Object.FindAnyObjectByType<RewardOfferView>();
+            Assert.IsNotNull(view);
+            Assert.IsTrue(view.IsOpen);
+            Assert.IsTrue(view.CanWatch, "Hay video listo.");
+            view.PressVideo();
+            Assert.AreEqual(GameState.AdShowing, GameManager.Instance.State, "\"Ver video\" pide el anuncio.");
+            Assert.IsFalse(view.IsOpen);
+        }
+
         private static TMP_Text TextContaining(string fragment)
         {
             return All<TMP_Text>().FirstOrDefault(label => label != null && label.gameObject.activeInHierarchy && label.text != null && label.text.Contains(fragment));
@@ -109,7 +125,7 @@ namespace FarmIdle.Tests
             {
                 "GameManager", "PoolManager", "EconomyManager", "PlotCensus", "BackpackManager", "ProgressionManager",
                 "BuffManager", "FertilizerManager", "PrestigeManager", "OfflineManager", "MissionManager", "AchievementManager", "DailyRewardManager", "DecorationManager", "HelperManager", "SkinManager", "OrdersManager", "DailyCropManager", "TruckManager", "PlotStateManager", "SettingsManager", "TutorialManager", "SaveManager", "AdsManager", "OfferManager",
-                "AudioManager", "HapticsManager", "AnalyticsManager", "PortalManager", "AdaptiveQuality"
+                "PortalManager", "AudioManager", "HapticsManager", "AnalyticsManager", "AdaptiveQuality"
             }, order);
 
             // Las secciones nuevas se registraron después de las existentes (y el SaveManager las tiene todas): economía, progreso,
@@ -219,14 +235,50 @@ namespace FarmIdle.Tests
             Assert.AreEqual(0f, AdsManager.Instance.RewardCooldownRemaining(Turbo));
 
             yield return WalkToFertilizerRow(pad.transform.position);
-            yield return WaitFor(() => GameManager.Instance.State == GameState.AdShowing, 4f);
-            Assert.AreEqual(GameState.AdShowing, GameManager.Instance.State, "Quedarse parado pide el video.");
+            yield return AcceptOfferVideo(Turbo);
 
             yield return WaitFor(() => GameManager.Instance.State == GameState.Playing);
             yield return null;
 
             Assert.IsTrue(BuffManager.Instance.IsActive(Turbo));
             Assert.Greater(AdsManager.Instance.RewardCooldownRemaining(Turbo), 0f, "El enfriamiento del Turbo es el mismo que el del símbolo.");
+        }
+
+        // D-16 (CrazyGames: alternativa sin video): el panel del pad de Turbo deja comprarlo con monedas o irse sin nada.
+        [UnityTest]
+        public IEnumerator TheOfferPanel_BuysTheTurboWithCoins_OrClosesWithNothing()
+        {
+            yield return BootAndPlay();
+
+            RewardPad pad = VideoPadOf(RewardKind.MoveSpeedBuff);
+            long price = AdsManager.Instance.CoinPrice(Turbo);
+            Assert.Greater(price, 0L, "El Turbo tiene precio en monedas.");
+            EconomyManager.Instance.AddCoins(price);
+            long before = EconomyManager.Instance.Balance;
+
+            // "No, gracias": vuelve a Playing sin cobrar ni dar nada.
+            yield return WalkToFertilizerRow(pad.transform.position);
+            yield return WaitFor(() => AdsManager.Instance.OpenOffer != null, 4f);
+            RewardOfferView view = Object.FindAnyObjectByType<RewardOfferView>();
+            Assert.IsTrue(view.IsOpen);
+            Assert.IsTrue(view.CanBuy, "Alcanzan las monedas.");
+            view.PressDecline();
+            Assert.AreEqual(GameState.Playing, GameManager.Instance.State);
+            Assert.IsFalse(view.IsOpen);
+            Assert.AreEqual(before, EconomyManager.Instance.Balance);
+            Assert.IsFalse(BuffManager.Instance.IsActive(Turbo));
+
+            // Bajarse y volver a subir: se abre otra vez, y "Comprar" cobra y activa el Turbo sin ningún anuncio.
+            yield return FieldIntegrationTests.WalkTo(Player, new Vector3(pad.transform.position.x, 0f, -20.5f));
+            yield return FieldIntegrationTests.WalkTo(Player, pad.transform.position);
+            yield return WaitFor(() => AdsManager.Instance.OpenOffer != null, 4f);
+            Assert.IsTrue(view.IsOpen);
+            view.PressBuy();
+
+            Assert.AreEqual(GameState.Playing, GameManager.Instance.State, "Comprar no pasa por un anuncio.");
+            Assert.IsTrue(BuffManager.Instance.IsActive(Turbo));
+            Assert.AreEqual(before - price, EconomyManager.Instance.Balance, "Cobró el precio una vez.");
+            Assert.IsFalse(AdsManager.Instance.IsShowing);
         }
 
         [UnityTest]
@@ -522,8 +574,7 @@ namespace FarmIdle.Tests
             yield return FieldIntegrationTests.WalkTo(Player, new Vector3(buy.transform.position.x, 0f, -20.5f));
             yield return FieldIntegrationTests.WalkTo(Player, new Vector3(video.transform.position.x, 0f, -20.5f));
             yield return FieldIntegrationTests.WalkTo(Player, video.transform.position);
-            yield return WaitFor(() => GameManager.Instance.State == GameState.AdShowing, 4f);
-            Assert.AreEqual(GameState.AdShowing, GameManager.Instance.State, "Quedarse parado pide el video.");
+            yield return AcceptOfferVideo(video.Reward);
 
             yield return WaitFor(() => GameManager.Instance.State == GameState.Playing);
             Assert.AreEqual(2, fertilizer.Stock);
@@ -578,8 +629,7 @@ namespace FarmIdle.Tests
 
             // Se lo toma parado al lado: pide el video, y al completarlo el turbo queda activo y el símbolo se va.
             yield return FieldIntegrationTests.WalkTo(Player, symbol.transform.position);
-            yield return WaitFor(() => GameManager.Instance.State == GameState.AdShowing, 4f);
-            Assert.AreEqual(GameState.AdShowing, GameManager.Instance.State);
+            yield return AcceptOfferVideo(Turbo);
             yield return WaitFor(() => GameManager.Instance.State == GameState.Playing);
 
             Assert.IsTrue(BuffManager.Instance.IsActive(Turbo));

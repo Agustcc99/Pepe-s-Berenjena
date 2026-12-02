@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -162,6 +163,59 @@ namespace FarmIdle.Tests
 
             other.Restore("esto no es json");
             Assert.AreEqual(0, other.Owned);
+        }
+
+        [Test]
+        public void TheDecorations_UnlockWithThreeZonesBought_NotWithAllOfThem()
+        {
+            Assert.AreEqual(3, _config.DecorationsMinZones, "Auditoría 2026-12, hallazgo 1a: 3 zonas (antes, todas).");
+
+            DecorationManager decorations = CreateServices(out EconomyManager economy);
+            Create<BackpackManager>().Initialize(_config);
+            ProgressionManager progression = Create<ProgressionManager>();
+            progression.Initialize(_config);
+            economy.AddCoins(1000000L);
+            Assert.AreEqual(3, decorations.MinZones);
+
+            string[] baseZones = _config.Zones.Where(zone => zone.RequiredSeason == 0).Select(zone => zone.Id).ToArray();
+            Assert.Greater(baseZones.Length, 3, "Con 3 zonas todavía quedan zonas por comprar: no compite con la última.");
+
+            progression.Restore(new ProgressData { unlockedZones = new[] { baseZones[0], baseZones[1] } });
+            Assert.IsFalse(decorations.IsUnlocked, "Con 2 zonas sigue cerrado.");
+            Assert.IsFalse(decorations.CanBuyNext);
+            Assert.IsFalse(decorations.TryBuyNext(), "Cerrado no compra ni cobra.");
+            Assert.AreEqual(1000000L, economy.Wallet.Balance);
+
+            progression.Restore(new ProgressData { unlockedZones = new[] { baseZones[0], baseZones[1], baseZones[2] } });
+            Assert.IsTrue(decorations.IsUnlocked, "Con 3 zonas se abre, aunque falten zonas por comprar.");
+            Assert.Less(progression.UnlockedZoneCount, progression.AvailableZoneCount);
+            Assert.IsTrue(decorations.TryBuyNext());
+
+            // 0 = desde el principio (sobre una copia del GameConfig, para no tocar el asset).
+            GameConfig copy = Object.Instantiate(_config);
+            try
+            {
+                var serialized = new SerializedObject(copy);
+                serialized.FindProperty("decorationsMinZones").intValue = 0;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+                DecorationManager open = Create<DecorationManager>();
+                open.Initialize(copy);
+                progression.Restore(new ProgressData { unlockedZones = new string[0] });
+                Assert.IsTrue(open.IsUnlocked);
+                Assert.IsFalse(decorations.IsUnlocked, "Con el valor real y sin zonas, cerrado.");
+            }
+            finally
+            {
+                Object.DestroyImmediate(copy);
+            }
+        }
+
+        [Test]
+        public void ThePad_SaysHowManyFarmsAreMissing_WhenLocked()
+        {
+            string text = Loc.Format("pad.deco_locked", 3);
+            StringAssert.Contains("3", text, "El cartel cerrado dice cuántas granjas hacen falta.");
+            StringAssert.DoesNotContain("{0}", text);
         }
 
         [Test]

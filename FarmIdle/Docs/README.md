@@ -17,9 +17,11 @@ Roadmap AR-07. Punto de entrada: leé primero `../../CLAUDE.md` (reglas del proy
 | Documento | Para qué |
 |---|---|
 | `ECONOMIA_V1.md` | Cómo se calibró la economía con el bot de balance (B-02, F-04). |
+| `AUDITORIA_2026-12.md` | Auditoría de economía, ritmo, prestigio y rendimiento con `GameAudit` (hallazgos y propuestas). |
 | `REWARDED_REGLAS.md` | Dónde se ofrece cada video, enfriamientos y reglas de anuncios (B-03). |
 | `CRAZYGAMES_REQUISITOS.md` | Requisitos vigentes de CrazyGames con fuente y fecha de lectura (D-01). |
 | `FICHA_CRAZYGAMES.md` | Textos de la ficha, qué subir, paso a paso del envío y qué se comprobó en el build (D-05). |
+| `FULL_LAUNCH.md` | Camino del Basic al Full Launch: qué build es cada uno, pasos, qué leer y quién hace qué (D-15, D-16). |
 | `RELEASE.md` | Cómo sacar un release (Android y Web), firma por variables de entorno y hosting. |
 | `MARKETING.md` | Portadas del portal y cómo regenerarlas (K-01). |
 | `ART_PACK_CHECKLIST.md` | Checklist para elegir el pack de arte (A-01). |

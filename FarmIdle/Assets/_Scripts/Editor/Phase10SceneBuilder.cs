@@ -88,7 +88,9 @@ namespace FarmIdle.EditorTools
             EditorUi.Stretch(holder);
 
             Button open = EditorUi.CreateHudPill("MissionButton", holder, "@mission.button", out TextMeshProUGUI openLabel);
-            EditorUi.Anchor((RectTransform)open.transform, new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(20f, -250f), new Vector2(340f, 84f));   // pegado a la barra de nivel (que termina en y -140); antes pisaba a "Semillas"
+            EditorUi.Anchor((RectTransform)open.transform, new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(20f, -250f), new Vector2(340f, 84f));
+            EditorUi.AddButtonIcon(open, openLabel, HudIcons.MissionsPath, UiTheme.Gold, 52f);   // V-17
+            GameObject badge = EditorUi.AddBadge(open, out TextMeshProUGUI badgeLabel);   // pegado a la barra de nivel (que termina en y -140); antes pisaba a "Semillas"
 
             Image backdrop = EditorUi.CreatePanel("MissionBackdrop", canvas, UiTheme.Backdrop, true);
             backdrop.sprite = null;
@@ -112,7 +114,8 @@ namespace FarmIdle.EditorTools
             for (int i = 0; i < RowCount; i++) rows[i] = BuildRow(card.transform, i);
 
             var view = holder.gameObject.AddComponent<MissionPanelView>();
-            EditorUi.Wire(view, ("openButton", open), ("openLabel", openLabel), ("panel", backdrop.gameObject), ("closeButton", close), ("backdropButton", backdropButton));
+            EditorUi.Wire(view, ("openButton", open), ("openLabel", openLabel), ("panel", backdrop.gameObject), ("closeButton", close), ("backdropButton", backdropButton),
+                ("badge", badge), ("badgeLabel", badgeLabel));
             WireRows(view, rows);
 
             backdrop.gameObject.SetActive(false);   // la tarjeta arranca cerrada

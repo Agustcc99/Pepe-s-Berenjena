@@ -10,7 +10,11 @@ namespace FarmIdle
     {
         bool IsReady(string placement);
 
-        // Pide mostrar el anuncio. El resultado vuelve por SendMessage al objeto/método dados, como "<requestId>|<resultado>".
+        // true si el portal informa un bloqueador de anuncios.
+        bool AdBlocked { get; }
+
+        // Pide mostrar el anuncio. El resultado vuelve por SendMessage al objeto/método dados, como "<requestId>|<resultado>" (antes, si el
+        // video empieza, "<requestId>|started").
         void Show(string placement, int requestId, string gameObjectName, string methodName);
     }
 
@@ -24,6 +28,7 @@ namespace FarmIdle
 #if UNITY_WEBGL && !UNITY_EDITOR
         [DllImport("__Internal")] private static extern void FI_ConfigureSimulatedAds(int allowed);
         [DllImport("__Internal")] private static extern int FI_AdIsReady(string placement);
+        [DllImport("__Internal")] private static extern int FI_AdBlocked();
         [DllImport("__Internal")] private static extern void FI_ShowRewardedAd(string placement, int requestId, string gameObjectName, string methodName);
 #endif
 
@@ -43,6 +48,18 @@ namespace FarmIdle
 #endif
         }
 
+        public bool AdBlocked
+        {
+            get
+            {
+#if UNITY_WEBGL && !UNITY_EDITOR
+                return FI_AdBlocked() != 0;
+#else
+                return false;
+#endif
+            }
+        }
+
         public void Show(string placement, int requestId, string gameObjectName, string methodName)
         {
 #if UNITY_WEBGL && !UNITY_EDITOR
@@ -58,13 +75,20 @@ namespace FarmIdle
     //     window.FarmIdleAdAdapter = { isReady(placement) -> bool, showRewarded(placement, done) } y llama done('rewarded' | 'closed' |
     //     'failed' | 'nofill'). Ver los comentarios de FarmIdleWeb.jslib.
     //   - Cada pedido lleva un número: el resultado de un pedido que ya no está en curso se ignora.
-    public sealed class WebAdService : IAdService
+    //   - "<pedido>|started" no es un resultado: marca que el video empezó (PlaybackStarted) para callar el audio recién ahí.
+    //   - AdBlocked: lo que informa el portal; AdsManager no ofrece el video y el pad avisa.
+    public sealed class WebAdService : IAdService, IAdBlockAware, IAdPlaybackAware
     {
         private readonly IWebAdBridge _bridge;
         private readonly string _gameObjectName;
         private readonly string _methodName;
         private Action<AdResult> _callback;
         private int _requestId;
+        private bool _started;
+
+        public bool AdBlocked => _bridge.AdBlocked;
+
+        public bool PlaybackStarted => _callback != null && _started;
 
         public WebAdService(IWebAdBridge bridge, string gameObjectName, string methodName)
         {
@@ -91,6 +115,7 @@ namespace FarmIdle
             }
 
             _requestId++;
+            _started = false;
             _callback = onFinished;
             _bridge.Show(placement ?? string.Empty, _requestId, _gameObjectName, _methodName);
         }
@@ -110,8 +135,15 @@ namespace FarmIdle
 
             if (!int.TryParse(payload.Substring(0, separator), NumberStyles.Integer, CultureInfo.InvariantCulture, out int id) || id != _requestId) return;
 
+            string text = payload.Substring(separator + 1).Trim().ToLowerInvariant();
+            if (text == "started")
+            {
+                _started = true;
+                return;
+            }
+
             AdResult result;
-            switch (payload.Substring(separator + 1).Trim().ToLowerInvariant())
+            switch (text)
             {
                 case "rewarded": result = AdResult.Rewarded; break;
                 case "closed": result = AdResult.Closed; break;
@@ -121,6 +153,7 @@ namespace FarmIdle
 
             Action<AdResult> callback = _callback;
             _callback = null;
+            _started = false;
             callback(result);
         }
     }

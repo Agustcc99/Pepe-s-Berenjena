@@ -23,9 +23,15 @@ MonoBehaviour:
     value: 1.67
   - cost: 8600
     value: 2
-  - cost: 29000
+  - cost: 18000
+    value: 2.17
+  - cost: 22000
     value: 2.33
-  - cost: 69000
+  - cost: 40000
+    value: 2.5
+  - cost: 47000
     value: 2.67
-  - cost: 135000
+  - cost: 70000
+    value: 2.83
+  - cost: 85000
     value: 3

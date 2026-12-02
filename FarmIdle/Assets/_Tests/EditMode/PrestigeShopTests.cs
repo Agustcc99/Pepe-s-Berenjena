@@ -124,8 +124,12 @@ namespace FarmIdle.Tests
         }
 
         // Balance (F-11): comprarlo todo no es instantáneo ni inalcanzable, y la potencia junta de venta y crecimiento tiene techo.
+        // Auditoría 2026-12, hallazgo 4: Precio y Crecimiento pasaron a 5 niveles para que las semillas tengan destino después de la
+        // temporada 8. Con 52 semillas, solo con las de cerrar temporadas hacen falta 13 (con las de pedidos, el bot completa la tienda
+        // en la ~11.ª), y venta x crecimiento al máximo da 1,5 x 1,65 = 2,475: el techo pasó de x2 a x2,5. Llega tarde (después de
+        // ~20 h de juego) y solo acorta las temporadas finales (T12 ~39 min en GameAudit); sigue siendo un techo, no un crecimiento libre.
         [Test]
-        public void BuyingEverything_TakesBetweenFourAndTwelveSeasons_AndPowerHasACap()
+        public void BuyingEverything_TakesBetweenFourAndFourteenSeasons_AndPowerHasACap()
         {
             int total = 0;
             float sell = 1f;
@@ -142,8 +146,8 @@ namespace FarmIdle.Tests
             int seasons = 0;
             while (seeds < total && seasons < 100) seeds += _config.SeedsForSeason(++seasons);
 
-            Assert.That(seasons, Is.InRange(4, 12), "Con " + total + " semillas en total.");
-            Assert.LessOrEqual(sell * growth, 2f, "Venta y crecimiento al máximo no pueden más que duplicar la ganancia.");
+            Assert.That(seasons, Is.InRange(4, 14), "Con " + total + " semillas en total.");
+            Assert.LessOrEqual(sell * growth, 2.5f, "Venta y crecimiento al máximo no pueden dar más de x2,5 de ganancia.");
         }
 
         // ---------- Semillas y compras ----------

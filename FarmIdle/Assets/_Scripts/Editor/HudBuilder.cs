@@ -177,6 +177,7 @@ namespace FarmIdle.EditorTools
             BuildSeasonHud(hud, canvas);
             BuildShopHud(hud, canvas);
             BuildOfflineCard(canvas);
+            BuildOfferCard(canvas);
 
             // El destello de los bordes (fertilizante, nivel, Turbo): a pantalla completa, detrás del HUD y encima del mundo.
             Image flash = EditorUi.CreateImage("ScreenFlash", canvas, Phase2SceneBuilder.LoadRequired<Sprite>(Phase9SceneBuilder.VignettePath), new Color(1f, 1f, 1f, 0f), false);
@@ -211,6 +212,25 @@ namespace FarmIdle.EditorTools
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
+        // El cartel de la guía (TutorialEdgeArrow) baja hasta quedar debajo de los botones de arriba que estén prendidos: la columna
+        // izquierda (crece con Nueva temporada y Semillas) y los de la derecha (Logros, Premio diario, sonido). Visto en celulares de 9:16 a
+        // 9:20. Se llama cuando ya existen todos (después de los botones de Logros y Premio diario).
+        internal static void WireGuideAvoidance(RectTransform hud)
+        {
+            TutorialEdgeArrow edge = hud.GetComponentInChildren<TutorialEdgeArrow>(true);
+            if (edge == null) throw new System.InvalidOperationException("Falta la flecha de la guía para conectarle los botones a evitar.");
+
+            string[] names = { "MissionButton", "SeasonButton", "ShopButton", "AchievementButton", "DailyRewardButton", "SoundButton" };
+            var avoid = new System.Collections.Generic.List<RectTransform>();
+            foreach (RectTransform rect in hud.GetComponentsInChildren<RectTransform>(true))
+            {
+                if (System.Array.IndexOf(names, rect.name) >= 0) avoid.Add(rect);
+            }
+
+            if (avoid.Count != names.Length) throw new System.InvalidOperationException("La guía esperaba " + names.Length + " botones a evitar y encontró " + avoid.Count + ".");
+            EditorUi.WireArray(edge, "avoidAbove", avoid);
+        }
+
         // F-03: el botón "¡Nueva temporada!" (a la izquierda, bajo la barra de nivel; apagado hasta que no quede nada por comprar) y su
         // tarjeta de confirmación, que cuelga del Canvas para tapar toda la pantalla igual que la de ajustes.
         private static void BuildSeasonHud(RectTransform hud, Transform canvas)
@@ -222,6 +242,7 @@ namespace FarmIdle.EditorTools
             openLabel.fontSize = 44f;
             openLabel.color = UiTheme.OnPrimary;
             EditorUi.Anchor((RectTransform)open.transform, new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(20f, -390f), new Vector2(560f, 110f));   // bajo "Misiones" (y -250, alto 84)
+            EditorUi.AddButtonIcon(open, openLabel, HudIcons.SparklePath, UiTheme.OnPrimary, 66f);   // V-17
             open.gameObject.SetActive(false);
 
             Image backdrop = EditorUi.CreatePanel("SeasonBackdrop", canvas, UiTheme.Backdrop, true);
@@ -269,6 +290,7 @@ namespace FarmIdle.EditorTools
             openLabel.fontSize = 44f;
             openLabel.color = new Color(0.10f, 0.20f, 0.03f);
             EditorUi.Anchor((RectTransform)open.transform, new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(20f, -515f), new Vector2(560f, 110f));   // bajo "Nueva temporada" (y -390, alto 110): ya no se pisan
+            EditorUi.AddButtonIcon(open, openLabel, HudIcons.SproutPath, openLabel.color, 66f);   // V-17
             open.gameObject.SetActive(false);
 
             // Compacta (antes ocupaba casi toda la pantalla): fondo más suave, filas de 2 líneas y 6 filas en ~1/2 de la altura útil.
@@ -350,6 +372,53 @@ namespace FarmIdle.EditorTools
                 ("bodyLabel", body),
                 ("claimButton", claim),
                 ("doubleButton", doubleIt));
+
+            backdrop.gameObject.SetActive(false);   // la tarjeta arranca cerrada
+        }
+
+        // D-16: el panel de oferta de los pads de video, con el juego en pausa. Tres botones IGUALES (tamaño, fuente y color: CrazyGames pide
+        // que "No, gracias" no sea menos visible que el video). Cuelga del Canvas y arranca apagado; lo prende RewardOfferView.
+        private static void BuildOfferCard(Transform canvas)
+        {
+            RectTransform holder = EditorUi.CreateRect("OfferCard", canvas);
+            EditorUi.Stretch(holder);
+
+            Image backdrop = EditorUi.CreatePanel("OfferBackdrop", holder, UiTheme.Backdrop, true);
+            backdrop.sprite = null;
+            backdrop.type = Image.Type.Simple;
+            EditorUi.Stretch(backdrop.rectTransform);
+
+            Image card = EditorUi.CreateCard(backdrop.transform);
+            EditorUi.Anchor(card.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(860f, 900f));
+
+            TextMeshProUGUI title = EditorUi.CreateText("Title", card.transform, "", 72f, UiTheme.Title, TextAlignmentOptions.Center, FontStyles.Bold);
+            EditorUi.Anchor(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -90f), new Vector2(760f, 100f));
+
+            TextMeshProUGUI detail = EditorUi.CreateText("Detail", card.transform, "", 54f, Color.white, TextAlignmentOptions.Center);
+            detail.textWrappingMode = TextWrappingModes.Normal;
+            EditorUi.Anchor(detail.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -230f), new Vector2(760f, 140f));
+
+            Button video = AddCardButton(card.transform, "OfferVideoButton", "", UiTheme.Primary, -430f, 130f, out TextMeshProUGUI videoLabel);
+            Button buy = AddCardButton(card.transform, "OfferBuyButton", "", UiTheme.Primary, -590f, 130f, out TextMeshProUGUI buyLabel);
+            Button decline = AddCardButton(card.transform, "OfferDeclineButton", "@offer.no_thanks", UiTheme.Primary, -750f, 130f, out TextMeshProUGUI declineLabel);
+            foreach (TextMeshProUGUI label in new[] { videoLabel, buyLabel, declineLabel })
+            {
+                label.color = UiTheme.OnPrimary;
+                label.enableAutoSizing = true;
+                label.fontSizeMin = 30f;
+                label.fontSizeMax = 46f;
+            }
+
+            var view = holder.gameObject.AddComponent<RewardOfferView>();
+            EditorUi.Wire(view,
+                ("panel", backdrop.gameObject),
+                ("titleLabel", title),
+                ("detailLabel", detail),
+                ("videoButton", video),
+                ("videoLabel", videoLabel),
+                ("buyButton", buy),
+                ("buyLabel", buyLabel),
+                ("declineButton", decline));
 
             backdrop.gameObject.SetActive(false);   // la tarjeta arranca cerrada
         }

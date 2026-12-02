@@ -10,8 +10,14 @@
  * "Sin anuncio": nunca se regala nada.
  *
  * Contrato del anuncio (ver el comentario de FarmIdleWeb.jslib): showRewarded llama a done() UNA vez con 'rewarded' (vio el video completo),
- * 'closed', 'failed' o 'nofill'. Mientras tanto el juego se pausa solo (estado AdShowing) y calla el audio. Los errores del SDK
- * (adsDisabled en Basic Launch, unfilled, adblock, adCooldown, other) antes de empezar son 'nofill'; uno a mitad del anuncio es 'failed'.
+ * 'closed', 'failed' o 'nofill', y a started() (opcional) cuando el video REALMENTE empieza: recién ahí el juego calla el audio (regla de
+ * CrazyGames). Mientras tanto el juego se pausa solo (estado AdShowing). Los errores del SDK (adsDisabled en Basic Launch, unfilled, adblock,
+ * adCooldown, other) antes de empezar son 'nofill'; uno a mitad del anuncio es 'failed'.
+ * Full Launch (requirements/ads y sdk/game, leídos el 2026-11-30):
+ *   - Adblock: con bloqueador no puede quedar un botón de video que no hace nada. adblocked() lo informa (ad.hasAdblock() al iniciar, o un
+ *     error 'adblock') y isReady() da false; el juego muestra el aviso en vez del pad.
+ *   - muteAudio: el jugador puede silenciar el juego desde el portal en cualquier momento. muted() devuelve game.settings.muteAudio (con
+ *     addSettingsChangeListener); el juego lo consulta seguido.
  */
 (function () {
   var ready = false;
@@ -19,6 +25,8 @@
   var wantPlaying = false;   // lo último que pidió el juego; se aplica cuando el SDK termina de iniciar
   var sentPlaying = false;   // lo último que se le avisó al SDK
   var locale = null;
+  var adblock = false;       // el SDK detectó un bloqueador de anuncios
+  var muted = false;         // game.settings.muteAudio del portal
 
   // Se resuelve cuando el SDK terminó de iniciar o falló, o si no hay SDK (nunca se rechaza): la plantilla espera esto, con tope, antes de
   // arrancar el juego, para que la primera lectura de la partida ya encuentre el módulo Data (la nube de un jugador logueado).
@@ -67,9 +75,48 @@
       } catch (e) {
         locale = null;
       }
+      watchSettings(instance);
+      detectAdblock(instance);
       syncGameplay();
       settle();
     }).catch(function () { ready = false; settle(); });
+  }
+
+  function readMuted(settings) {
+    return !!(settings && settings.muteAudio);
+  }
+
+  function watchSettings(instance) {
+    try {
+      var game = instance.game;
+      if (!game) return;
+      muted = readMuted(game.settings);
+      if (typeof game.addSettingsChangeListener === 'function') {
+        game.addSettingsChangeListener(function (settings) { muted = readMuted(settings); });
+      }
+    } catch (e) {
+      muted = false;
+    }
+  }
+
+  // ad.hasAdblock() devuelve una promesa (SDK v3); si tira o no existe, se asume sin bloqueador y un error 'adblock' al pedir lo corrige.
+  function detectAdblock(instance) {
+    try {
+      if (!instance.ad || typeof instance.ad.hasAdblock !== 'function') return;
+      var result = instance.ad.hasAdblock();
+      if (result && typeof result.then === 'function') {
+        result.then(function (value) { adblock = !!value; }, function () { /* sin dato: sigue false */ });
+      } else {
+        adblock = !!result;
+      }
+    } catch (e) {
+      // sin dato: sigue false
+    }
+  }
+
+  function isAdblockError(error) {
+    var code = error && typeof error === 'object' ? error.code : error;
+    return code === 'adblock';
   }
 
   var doc = window.document;
@@ -97,6 +144,11 @@
 
     locale: function () {
       return locale;
+    },
+
+    // true si el jugador silenció el juego desde el portal (game.settings.muteAudio).
+    muted: function () {
+      return muted;
     },
 
     whenReady: function () {
@@ -140,12 +192,17 @@
 
   window.FarmIdleAdAdapter = {
     isReady: function (placement) {
-      return ready && !busy && usable(sdk());
+      return ready && !busy && !adblock && usable(sdk());
     },
 
-    showRewarded: function (placement, done) {
+    // true si hay un bloqueador de anuncios: el juego muestra un aviso en vez de ofrecer el video.
+    adblocked: function () {
+      return adblock;
+    },
+
+    showRewarded: function (placement, done, onStarted) {
       var s = sdk();
-      if (!ready || !usable(s) || busy) {
+      if (!ready || !usable(s) || busy || adblock) {
         done('nofill');
         return;
       }
@@ -160,10 +217,19 @@
 
       try {
         s.ad.requestAd('rewarded', {
-          adStarted: function () { started = true; },
+          adStarted: function () {
+            if (started || !busy) return;
+            started = true;
+            if (typeof onStarted === 'function') {
+              try { onStarted(); } catch (e) { /* el aviso de inicio es opcional */ }
+            }
+          },
           adFinished: function () { finish('rewarded'); },
           // Un error antes de empezar es "no hay anuncio" (el jugador no pierde nada); uno a la mitad es un fallo.
-          adError: function (error) { finish(started ? 'failed' : 'nofill'); }
+          adError: function (error) {
+            if (isAdblockError(error)) adblock = true;
+            finish(started ? 'failed' : 'nofill');
+          }
         });
       } catch (e) {
         finish('failed');

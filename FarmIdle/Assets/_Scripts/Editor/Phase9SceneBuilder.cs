@@ -21,7 +21,7 @@ namespace FarmIdle.EditorTools
         private const string MusicPath = AudioFolder + "/Music/farm_loop.wav";
         private const string BankFolder = "Assets/ScriptableObjects/Audio";
         private const string BankPath = BankFolder + "/AudioBank.asset";
-        private const string UiSpritesFolder = "Assets/Sprites/UI";
+        internal const string UiSpritesFolder = "Assets/Sprites/UI";
         internal const string SoundOnPath = UiSpritesFolder + "/icon_sound_on.png";
         internal const string SoundOffPath = UiSpritesFolder + "/icon_sound_off.png";
         internal const string ArrowSpritePath = UiSpritesFolder + "/icon_arrow.png";
@@ -163,6 +163,7 @@ namespace FarmIdle.EditorTools
             CreateIconSprite(SoundOnPath, speakerWaves: true, slash: false);
             CreateIconSprite(SoundOffPath, speakerWaves: false, slash: true);
             CreateArrowSprite(ArrowSpritePath);
+            HudIcons.Create();                    // V-17: íconos de los botones del HUD y el globito de aviso
             CreateVignetteSprite(VignettePath);
             CreateTrailMaterial();
             Phase3SceneBuilder.SaveMesh(BuildArrowMesh().ToMesh("SM_TutorialArrow"), ArrowMeshPath);
@@ -238,7 +239,7 @@ namespace FarmIdle.EditorTools
             AssetDatabase.CreateAsset(new Material(shader) { name = "M_TurboTrail" }, TrailMaterialPath);
         }
 
-        private static void WriteSprite(string path, int size, Func<float, float, float> coverage)
+        internal static void WriteSprite(string path, int size, Func<float, float, float> coverage)
         {
             // Supermuestreo 3x3 por píxel para bordes suaves.
             var pixels = new Color32[size * size];
@@ -296,10 +297,12 @@ namespace FarmIdle.EditorTools
         // La flecha que flota sobre el lugar de la guía: un cono hacia abajo con tallo, dorado. El origen es la punta.
         private static PaletteMeshBuilder BuildArrowMesh()
         {
+            // V-18: redonda y suave (16 lados, tallo con cúpula y anillo claro); antes era hexagonal y tosca.
             var mesh = new PaletteMeshBuilder();
-            mesh.AddCone(new Vector3(0f, 0.62f, 0f), 0.46f, new Vector3(0f, 0f, 0f), 6, Palette.WheatGold);
-            mesh.AddCylinder(new Vector3(0f, 0.95f, 0f), 0.17f, 0.66f, 6, Quaternion.identity, Palette.WheatGold);
-            mesh.AddCylinder(new Vector3(0f, 0.64f, 0f), 0.30f, 0.04f, 6, Quaternion.identity, Palette.WheatStraw);
+            mesh.AddCone(new Vector3(0f, 0.6f, 0f), 0.48f, new Vector3(0f, 0f, 0f), 16, Palette.WheatGold);
+            mesh.AddCylinder(new Vector3(0f, 0.95f, 0f), 0.17f, 0.62f, 12, Quaternion.identity, Palette.WheatGold);
+            mesh.AddCylinder(new Vector3(0f, 0.78f, 0f), 0.2f, 0.05f, 12, Quaternion.identity, Palette.WheatStraw);   // anillo claro
+            mesh.AddEllipsoid(new Vector3(0f, 1.26f, 0f), new Vector3(0.17f, 0.1f, 0.17f), Quaternion.identity, 3, 12, Palette.WheatGold, null, true);
             return mesh;
         }
 

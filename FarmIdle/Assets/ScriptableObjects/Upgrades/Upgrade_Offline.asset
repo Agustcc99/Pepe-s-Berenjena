@@ -17,7 +17,7 @@ MonoBehaviour:
   shortLabel: Alm
   kind: 4
   levels:
-  - cost: 140000
+  - cost: 93000
     value: 3600
-  - cost: 146000
+  - cost: 95000
     value: 7200

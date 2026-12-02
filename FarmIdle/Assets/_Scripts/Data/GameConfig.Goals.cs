@@ -16,6 +16,9 @@ namespace FarmIdle
         [SerializeField, Min(0f), Tooltip("Tope de monedas por cada hora fuera que se acredita, antes de Duplicar (con 2 h de tope de tiempo, 25.000 por hora = 50.000). Crece con el Almacén porque cuenta el tiempo acreditado. 0 = sin límite en monedas.")]
         private float offlineMaxCoinsPerHour = 15000f;
 
+        [SerializeField, Min(1f), Tooltip("Auditoría 2026-12, hallazgo 5: por cada zona de la temporada 0 comprada el tope de monedas por hora fuera se multiplica por este factor (1 = tope fijo). Con las 5 zonas queda en el 10-15 % del ingreso activo final; las granjas de temporada no cuentan.")]
+        private float offlineCapStepPerZone = 1.32f;
+
         [SerializeField, Min(0f), Tooltip("Segundos fuera mínimos para que aparezca la tarjeta de bienvenida (evita avisos por cambiar de app un momento).")]
         private float offlineMinSeconds = 120f;
 
@@ -72,6 +75,18 @@ namespace FarmIdle
         public float OfflineEfficiency => offlineEfficiency;
         public float OfflineBaseCapSeconds => offlineBaseCapSeconds;
         public float OfflineMaxCoinsPerHour => offlineMaxCoinsPerHour;
+        public float OfflineCapStepPerZone => offlineCapStepPerZone;
+
+        // Hallazgo 5: tope de monedas por hora fuera con 'unlockedZones' zonas de la temporada 0 compradas. El base se multiplica por
+        // OfflineCapStepPerZone con cada zona y se redondea a 500. Sin zonas, con factor 1 o con tope 0 (sin límite) es el base tal cual.
+        public float OfflineMaxCoinsPerHourFor(int unlockedZones)
+        {
+            if (unlockedZones <= 0 || offlineCapStepPerZone <= 1f || offlineMaxCoinsPerHour <= 0f) return offlineMaxCoinsPerHour;
+
+            double cap = offlineMaxCoinsPerHour;
+            for (int i = 0; i < unlockedZones; i++) cap *= offlineCapStepPerZone;
+            return (float)(System.Math.Round(cap / 500.0) * 500.0);
+        }
         public float OfflineMinSeconds => offlineMinSeconds;
         public float OfflineRotSeconds => offlineRotSeconds;
 

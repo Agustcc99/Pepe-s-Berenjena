@@ -14,7 +14,8 @@ namespace FarmIdle
         RewardCooldown,   // esa recompensa todavía se está enfriando (tiempo de juego)
         NotUseful,        // no serviría de nada: el stock de fertilizante está lleno, o el buff ya está activo
         Cooldown,         // pasó muy poco desde el anuncio anterior (tiempo real)
-        NoAd              // el servicio no tiene un anuncio listo
+        NoAd,             // el servicio no tiene un anuncio listo
+        AdBlocked         // el jugador tiene un bloqueador de anuncios: no se ofrece el video y se le avisa (CrazyGames, Full Launch)
     }
 
     // La ÚNICA puerta para pedir un anuncio con recompensa. Ni la UI ni el gameplay hablan con un SDK: piden la recompensa acá
@@ -47,6 +48,13 @@ namespace FarmIdle
         public IAdService Service => _service;
         public bool IsShowing => _session != null && _session.IsShowing;
 
+        // ¿Se pidió un video que todavía no empezó? Solo con un servicio que avisa el inicio real (IAdPlaybackAware: la web); con los demás
+        // siempre false. Mientras sea true el audio sigue sonando (CrazyGames: callar cuando el anuncio empieza, no al pedirlo).
+        public bool AwaitingPlayback => IsShowing && _service is IAdPlaybackAware playback && !playback.PlaybackStarted;
+
+        // El video del anuncio en curso empezó de verdad (solo los servicios con IAdPlaybackAware; los demás arrancan con AdStarted).
+        public event Action AdPlaybackStarted;
+
         // La recompensa del anuncio en pantalla (null si no hay).
         public RewardData CurrentReward => IsShowing ? _current : null;
 
@@ -58,6 +66,20 @@ namespace FarmIdle
 
         // Se pidió una recompensa y no se pudo (no llegó a empezar ningún anuncio).
         public event Action<RewardData, AdRequestStatus> RequestRejected;
+
+        // ---------- Panel de oferta (D-16) ----------
+        // CrazyGames (Full Launch): el botón del video no puede estar en una pantalla de juego activo y tiene que haber una alternativa sin
+        // video. Por eso un pad de video no pide el anuncio: abre un panel con el juego en PAUSA ("Ver video", "Comprar con monedas" y
+        // "No, gracias", del mismo tamaño). La UI lo muestra escuchando OfferOpened/OfferClosed y responde con los Accept*/Decline.
+
+        // La recompensa del panel abierto (null si no hay ninguno).
+        public RewardData OpenOffer { get; private set; }
+
+        public event Action<RewardData> OfferOpened;
+        public event Action<RewardData> OfferClosed;
+
+        // Se compró la recompensa con monedas desde el panel (ya otorgada).
+        public event Action<RewardData> OfferBought;
 
         // Lo llama el Bootstrapper, después del SaveManager; hasta entonces Instance es null. Con 'service' (pruebas) se usa ese en
         // vez del que corresponde a la plataforma.
@@ -117,8 +139,9 @@ namespace FarmIdle
             if (reward == null) return AdRequestStatus.NoReward;
 
             GameManager game = GameManager.Instance;
-            if (game != null && !game.IsPlaying) return _session.IsShowing ? AdRequestStatus.Busy : AdRequestStatus.NotPlaying;
+            if (game != null && !game.IsPlaying && !IsPausedForOffer(reward, game)) return _session.IsShowing ? AdRequestStatus.Busy : AdRequestStatus.NotPlaying;
             if (_session.IsShowing) return AdRequestStatus.Busy;
+            if (_service is IAdBlockAware blockAware && blockAware.AdBlocked) return AdRequestStatus.AdBlocked;
             if (!_rewardCooldown.IsReady(reward.Id)) return AdRequestStatus.RewardCooldown;
             if (!IsUseful(reward)) return AdRequestStatus.NotUseful;
             if (_session.CooldownRemaining(Time.unscaledTime) > 0f) return AdRequestStatus.Cooldown;
@@ -177,6 +200,138 @@ namespace FarmIdle
             }
 
             return AdRequestStatus.Started;
+        }
+
+        // El panel de esta recompensa está abierto (el juego está en pausa por él): para el panel cuenta como si se estuviera jugando.
+        private bool IsPausedForOffer(RewardData reward, GameManager game)
+        {
+            return OpenOffer != null && OpenOffer == reward && game.State == GameState.Paused;
+        }
+
+        // ---------- Panel de oferta ----------
+
+        // Precio de la alternativa sin video (0 = no hay). Fertilizante: el de su compra. Buffs: precio actual del fertilizante x factor.
+        public long CoinPrice(RewardData reward)
+        {
+            if (reward == null) return 0L;
+
+            FertilizerManager fertilizer = FertilizerManager.Instance;
+            long fertilizerPrice = fertilizer != null ? fertilizer.Price : 0L;
+
+            switch (reward.Kind)
+            {
+                case RewardKind.Fertilizer:
+                    return fertilizerPrice;
+
+                case RewardKind.MoveSpeedBuff:
+                case RewardKind.SellPriceBuff:
+                    return reward.CoinPriceFactor > 0f ? Math.Max(1L, (long)Math.Round(fertilizerPrice * (double)reward.CoinPriceFactor)) : 0L;
+
+                default:
+                    return 0L;   // duplicar lo offline: la alternativa es cobrar lo normal
+            }
+        }
+
+        // ¿Se puede comprar ahora con monedas? (No mira si el juego está en pausa: el panel lo consulta con el juego pausado.)
+        public bool CanBuyWithCoins(RewardData reward)
+        {
+            long price = CoinPrice(reward);
+            EconomyManager economy = EconomyManager.Instance;
+            if (price <= 0L || economy == null || !economy.CanAfford(price)) return false;
+
+            if (reward.Kind == RewardKind.Fertilizer)
+            {
+                FertilizerManager fertilizer = FertilizerManager.Instance;
+                return fertilizer != null && !fertilizer.AtBuyLimit && fertilizer.BuyCooldownRemaining <= 0f;
+            }
+
+            return IsUseful(reward);
+        }
+
+        // ¿Tiene sentido abrir el panel? Sí si el video se puede pedir o si alcanza para comprarla.
+        public bool CanOpenOffer(RewardData reward)
+        {
+            if (reward == null || OpenOffer != null) return false;
+
+            GameManager game = GameManager.Instance;
+            if (game != null && !game.IsPlaying) return false;
+
+            return Evaluate(reward) == AdRequestStatus.Ready || CanBuyWithCoins(reward);
+        }
+
+        // Abre el panel: pausa el juego y avisa OfferOpened. Lo pide un pad de video cuando el jugador se queda parado encima.
+        public bool TryOpenOffer(RewardData reward)
+        {
+            if (!CanOpenOffer(reward)) return false;
+
+            GameManager game = GameManager.Instance;
+            if (game != null && !game.Pause()) return false;
+
+            OpenOffer = reward;
+            OfferOpened?.Invoke(reward);
+            return true;
+        }
+
+        // "Ver video": cierra el panel (el juego vuelve a Playing) y pide el anuncio como siempre.
+        public AdRequestStatus AcceptOfferVideo()
+        {
+            RewardData reward = OpenOffer;
+            if (reward == null) return AdRequestStatus.NoReward;
+
+            CloseOffer();
+            return TryRequest(reward);
+        }
+
+        // "Comprar": cierra el panel, cobra y otorga. Devuelve true si se compró.
+        public bool AcceptOfferCoins()
+        {
+            RewardData reward = OpenOffer;
+            if (reward == null) return false;
+
+            bool canBuy = CanBuyWithCoins(reward);
+            CloseOffer();
+            if (!canBuy) return false;
+
+            bool bought;
+            if (reward.Kind == RewardKind.Fertilizer)
+            {
+                FertilizerManager fertilizer = FertilizerManager.Instance;
+                bought = fertilizer != null && fertilizer.TryBuy();
+            }
+            else
+            {
+                EconomyManager economy = EconomyManager.Instance;
+                bought = economy != null && economy.TrySpend(CoinPrice(reward));
+                if (bought && !Grant(reward))
+                {
+                    economy.AddCoins(CoinPrice(reward));   // no debería pasar (CanBuyWithCoins miró que sirve), pero nunca se cobra por nada
+                    bought = false;
+                }
+            }
+
+            if (!bought) return false;
+
+            SaveManager save = SaveManager.Instance;
+            if (save != null) save.SaveNow(force: true);
+            OfferBought?.Invoke(reward);
+            return true;
+        }
+
+        // "No, gracias": cierra el panel sin nada.
+        public void DeclineOffer()
+        {
+            if (OpenOffer != null) CloseOffer();
+        }
+
+        private void CloseOffer()
+        {
+            RewardData reward = OpenOffer;
+            OpenOffer = null;
+
+            GameManager game = GameManager.Instance;
+            if (game != null && game.State == GameState.Paused) game.Resume();
+
+            OfferClosed?.Invoke(reward);
         }
 
         private bool IsUseful(RewardData reward)
@@ -268,6 +423,10 @@ namespace FarmIdle
             _service.Tick(Time.unscaledDeltaTime);   // el Mock termina acá; puede llamar a OnServiceResult
 
             GameManager game = GameManager.Instance;
+
+            // El panel de oferta vive mientras su pausa: si otra cosa sacó al juego de Paused (el panel de debug), se cierra sin nada.
+            if (OpenOffer != null && game != null && game.State != GameState.Paused) CloseOffer();
+
             if (game == null || game.IsPlaying) _rewardCooldown.Tick(Time.deltaTime);
 
             if (_session.HasTimedOut(Time.unscaledTime))
@@ -278,10 +437,15 @@ namespace FarmIdle
             }
         }
 
-        // La web devuelve el resultado por SendMessage (puente FarmIdleWeb.jslib): "<pedido>|<rewarded|closed|failed|nofill>".
+        // La web devuelve el resultado por SendMessage (puente FarmIdleWeb.jslib): "<pedido>|<rewarded|closed|failed|nofill>", y antes
+        // "<pedido>|started" si el video empezó.
         public void OnWebAdResult(string payload)
         {
-            if (_service is WebAdService web) web.OnBridgeResult(payload);
+            if (!(_service is WebAdService web)) return;
+
+            bool wasAwaiting = AwaitingPlayback;
+            web.OnBridgeResult(payload);
+            if (wasAwaiting && IsShowing && web.PlaybackStarted) AdPlaybackStarted?.Invoke();
         }
 
         private void OnDestroy()

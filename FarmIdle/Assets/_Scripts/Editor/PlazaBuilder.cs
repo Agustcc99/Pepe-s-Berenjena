@@ -99,17 +99,21 @@ namespace FarmIdle.EditorTools
             switch (upgrade.Kind)
             {
                 case UpgradeKind.GrowthSpeed:
-                    // Un brote: tallo y dos hojas.
-                    mesh.AddStanding(new Vector3(0f, y, 0f), new Vector3(0.09f, 0.5f, 0.09f), Quaternion.identity, Palette.LeafDark);
-                    mesh.AddBox(new Vector3(0.26f, y + 0.55f, 0f), new Vector3(0.5f, 0.05f, 0.24f), Quaternion.Euler(0f, 0f, 28f), Palette.LeafLight);
-                    mesh.AddBox(new Vector3(-0.26f, y + 0.47f, 0f), new Vector3(0.5f, 0.05f, 0.24f), Quaternion.Euler(0f, 0f, -28f), Palette.LeafLight);
+                    // V-17: un brote con tierrita, tallo curvo y dos hojas de verdad (las de los cultivos) y una yema.
+                    mesh.AddEllipsoid(new Vector3(0f, y, 0f), new Vector3(0.32f, 0.08f, 0.32f), Quaternion.identity, 3, 10, Palette.SoilLight);
+                    mesh.AddCylinder(new Vector3(0f, y + 0.26f, 0f), 0.045f, 0.5f, 6, Quaternion.Euler(0f, 0f, 6f), Palette.LeafDark);
+                    CropShapes.Leaf(mesh, new Vector3(0.02f, y + 0.46f, 0f), Quaternion.Euler(-30f, 90f, 0f), 0.5f, 0.3f, Palette.LeafLight);
+                    CropShapes.Leaf(mesh, new Vector3(-0.02f, y + 0.38f, 0f), Quaternion.Euler(-24f, 270f, 0f), 0.44f, 0.27f, Palette.LeafLight);
+                    mesh.AddEllipsoid(new Vector3(-0.02f, y + 0.54f, 0f), new Vector3(0.07f, 0.09f, 0.07f), Quaternion.identity, 3, 6, Palette.LeafLight);
                     break;
 
                 case UpgradeKind.BackpackCapacity:
-                    // Un saco atado.
-                    mesh.AddBox(new Vector3(0f, y + 0.28f, 0f), new Vector3(0.8f, 0.56f, 0.58f), Quaternion.identity, Palette.WheatStraw);
-                    mesh.AddBox(new Vector3(0f, y + 0.66f, 0f), new Vector3(0.46f, 0.2f, 0.4f), Quaternion.identity, Palette.WheatStraw);
-                    mesh.AddBox(new Vector3(0f, y + 0.57f, 0f), new Vector3(0.52f, 0.05f, 0.46f), Quaternion.identity, Palette.Wood);
+                    // V-17: un saco redondo de arpillera con la boca abierta hacia arriba, atado con una soga.
+                    mesh.AddEllipsoid(new Vector3(0f, y + 0.34f, 0f), new Vector3(0.42f, 0.36f, 0.34f), Quaternion.identity, 6, 12, Palette.WheatStraw);
+                    mesh.AddCylinder(new Vector3(0f, y + 0.68f, 0f), 0.12f, 0.18f, 10, Quaternion.identity, Palette.WheatStraw);
+                    mesh.AddCylinder(new Vector3(0f, y + 0.62f, 0f), 0.19f, 0.06f, 10, Quaternion.identity, Palette.Wood);
+                    mesh.AddEllipsoid(new Vector3(0f, y + 0.8f, 0f), new Vector3(0.26f, 0.1f, 0.24f), Quaternion.identity, 3, 10, Palette.WheatStraw);
+                    mesh.AddEllipsoid(new Vector3(0f, y + 0.3f, 0.33f), new Vector3(0.14f, 0.12f, 0.03f), Quaternion.identity, 3, 8, Palette.Wood);   // remiendo
                     break;
 
                 case UpgradeKind.MoveSpeed:
@@ -123,11 +127,15 @@ namespace FarmIdle.EditorTools
                     break;
 
                 case UpgradeKind.SellPrice:
-                    // Una pila de monedas.
-                    mesh.AddCylinder(new Vector3(0f, y + 0.08f, 0f), 0.46f, 0.16f, 12, Quaternion.identity, Palette.WheatStraw);
-                    mesh.AddCylinder(new Vector3(0f, y + 0.24f, 0f), 0.46f, 0.16f, 12, Quaternion.identity, Palette.WheatGold);
-                    mesh.AddCylinder(new Vector3(0f, y + 0.4f, 0f), 0.46f, 0.16f, 12, Quaternion.identity, Palette.WheatStraw);
-                    mesh.AddCylinder(new Vector3(0f, y + 0.485f, 0f), 0.34f, 0.04f, 12, Quaternion.identity, Palette.WheatGold);
+                    // V-17: una pila de monedas algo corridas, con el canto oscuro y la cara clara, y una suelta apoyada al lado.
+                    for (int coin = 0; coin < 4; coin++)
+                    {
+                        var center = new Vector3((coin % 2) * 0.05f - 0.06f, y + 0.07f + coin * 0.13f, (coin % 3) * 0.03f);
+                        mesh.AddCylinder(center, 0.4f, 0.12f, 20, Quaternion.identity, Palette.WheatStraw);
+                        mesh.AddCylinder(center + new Vector3(0f, 0.065f, 0f), 0.33f, 0.012f, 20, Quaternion.identity, Palette.WheatGold);
+                    }
+
+                    mesh.AddCylinder(new Vector3(0.5f, y + 0.24f, 0.05f), 0.24f, 0.07f, 16, Quaternion.Euler(0f, 0f, 70f), Palette.WheatGold);
                     break;
 
                 case UpgradeKind.OfflineCap:

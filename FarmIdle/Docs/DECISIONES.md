@@ -2,6 +2,17 @@
 
 Roadmap AR-06. Una entrada corta por decisión que no se deduce leyendo el código: **qué**, **por qué** y **cuándo** (con el ID del roadmap). Lo más nuevo, arriba. Una decisión que se revierte no se borra: se agrega una entrada nueva que la reemplaza.
 
+### Los pads de video abren un panel en pausa con alternativa en monedas (D-16) · 2026-11-30
+- **Qué:** pararse en un pad de video (o en el símbolo de oferta) ya no pide el anuncio: abre un panel con el juego en `Paused` y tres botones iguales: "Ver video", "Comprar: N monedas" y "No, gracias". Precio: fertilizante, el de su compra (con su tope y enfriamiento); buffs, el precio actual del fertilizante x `RewardData.coinPriceFactor` (Turbo 1, sube con las zonas). El pad abre el panel si hay video **o** alcanza para comprar. Duplicar lo offline no cambia (su alternativa es cobrar lo normal).
+- **Por qué:** CrazyGames (requirements/ads, Full Launch): "The request button should not appear on an active gameplay screen" y "Provide an alternative to watching an ad". Un pad que pide el video mientras caminás era la lectura más riesgosa; con el panel en pausa el botón queda en una pantalla de menú.
+- **Costo:** un toque más para ver el video; con el panel abierto el juego está en pausa (se calla el audio y sale `gameplayStop`, lo correcto para un menú). El precio del Turbo es un primer valor: revisar con datos.
+- **A verificar:** confirmar con el soporte de CrazyGames que este diseño cumple (texto en `CRAZYGAMES_REQUISITOS.md` §11).
+
+### Reglas de Full Launch en la web: adblock, muteAudio y silencio al empezar el video (D-15) · 2026-11-30
+- **Qué:** (1) con bloqueador (`ad.hasAdblock()` al iniciar o un error `adblock` al pedir) no se pide video: `AdRequestStatus.AdBlocked`, el pad dice "Bloqueador activo" y el "Duplicar" del regreso se oculta; (2) el `muteAudio` del portal calla el juego (lo lee `PortalManager` cada 0,5 s, sin memoria por cuadro, en vez de un `SendMessage` desde el listener); (3) en la web el audio se calla con el aviso `started` del video y no al pedirlo; el juego igual se pausa al pedir. Los servicios sin aviso de inicio (Mock, AdMob) siguen callando al pedir.
+- **Por qué:** la doc de CrazyGames lo exige para el Full Launch (requirements/ads, sdk/game). Como el build se envía como HTML5, el portal no silencia solo (eso es solo para envíos "Unity").
+- **Costo:** `PortalManager` ahora se crea antes del `AudioManager` (cambia el orden de servicios). Con los videos apagados (Basic Launch) nada de esto se ve.
+
 ### `GameConfig` partido en archivos por tema, sin separar el asset · 2026-11-26
 - **Qué:** la clase pasa a `partial`: `GameConfig.cs` (mochila, guardado, audio, rendimiento) y `GameConfig.{Economy,Progression,Goals,Farm,Rewards}.cs`. Sigue habiendo un solo asset, con los mismos nombres de campos y propiedades. Un campo nuevo va en el archivo de su tema. No se reestructura más a fondo (ni inyección en vez de `.Instance`, ni una `.asmdef` por funcionalidad).
 - **Por qué:** con 430 líneas estaba por chocar con el tope de 500. Partirlo en varios ScriptableObjects obligaba a migrar datos, builders y pruebas sin cambiar nada del juego.
@@ -315,3 +326,51 @@ Pedido del usuario. La cámara (55°, a ~13 de altura) nunca ve el cielo, así q
 **Por qué**: con Fredoka (más ancha) y el cambio de terreno libre de V-14 se veían carteles encimados, texto pegado al borde, la guía sobre la barra de nivel y una mata sobre el campo.
 **Prueba**: `WorldLabelTests` falla si dos carteles de pads de una misma fila se pisan en ES o EN, en una partida nueva. No cubre estados avanzados (montos más largos, niveles altos).
 **A verificar**: en un dispositivo.
+
+## V-16 · Cultivos y skins pulidos (2026-12-01)
+**Qué**: los cultivos sin arte de Kenney y el atado de trigo se arman con `CropShapes` (misma forma en la planta y en el producto); el jugador tiene cara de paleta y los sombreros son mallas de paleta blancas/grises que la skin tiñe con el `MaterialPropertyBlock` de siempre.
+**Por qué**: las formas provisorias (esferas de 20 caras y cajas) no se reconocían de cerca y el muñeco sin cara se veía como una cápsula. Pintar los gajos del elipsoide da rayas, granos y surcos sin sumar piezas ni materiales.
+**Prueba**: las pruebas de material único (`GameDataTests`, `PerformanceBudgetTests`) y de grupos de sombreros (`SkinTests`) siguen valiendo. No hay prueba de forma: se revisó a ojo con renders desde Unity.
+**A verificar**: cómo se lee la cara desde la cámara del juego en un celular chico.
+
+## V-17 · Pads, camión e íconos del HUD (2026-12-01)
+**Qué**: base de pads con postes redondos y aro liso, camión redondeado con vidrios, íconos de pads con las formas nuevas; en el HUD, íconos dibujados por código en los botones y un globito con la cantidad para reclamar.
+**Por qué**: el usuario pidió pulir esa zona y la UI; para la UI eligió "íconos y jerarquía" (mantener el estilo oscuro redondeado) en vez de un restyle completo o solo flujos. El globito separa el aviso del texto y se lee de un vistazo.
+**Prueba**: suites existentes (material único, textos localizados, guía que evita los botones). No hay prueba de forma ni del globito prendido: la vista previa se renderiza sin estado de juego.
+**A verificar**: el globito con misiones/logros reales y los íconos en un celular chico.
+
+## V-18 · Parcelas, flecha de la guía y techo del camión (2026-12-01)
+**Qué**: la tierra de las parcelas con surcos y marco con postes, la flecha de la guía redonda y el techo del camión del color de la cabina.
+**Por qué**: en la cámara de juego las parcelas eran cajas lisas (lo más visto de la pantalla), la flecha se veía hexagonal y el techo crema del camión parecía un plato blanco desde arriba.
+**Prueba**: suites existentes (material único, presupuesto de la escena). Sin prueba de forma; revisado con renders.
+
+## Medio del juego: Crecimiento y Precio con 9 niveles (2026-12-02, auditoría hallazgo 1)
+**Qué**: Crecimiento y Precio pasan de 6 a 9 niveles; los niveles 1 a 3 no cambian y del 4 al 9 suben de a un sexto (×2,17 / 2,33 / 2,5 / 2,67 / 2,83 / 3, mismo tope ×3). El plan (`EconomyPlan`) pasa a 31 compras y los costos de las compras 15 a 31 se recalibraron con `EconomyCalibration` (suavizados a mano para que sean estrictamente crecientes y bajados al final hasta dejar los huecos en ≤ 12,3 min). Las zonas del norte y el Almacén bajaron (13k / 25k / 53k y 93k / 95k) porque ahora se compran antes, con menos ingreso.
+**Por qué**: la auditoría mostró 12 compras entre el min 64 y el 252 con huecos de 13 a 20 min, la zona de abandono más probable en un hipercasual. De las tres propuestas, el usuario eligió los niveles intermedios porque solo cambian datos (sin arte ni UI nueva: el pad ya muestra "nivel/máx") y mantienen el tope ×3 que exige la prueba de datos. El total del juego queda igual (~250 min) y el hueco más largo después de la hora 1 pasa de 20 a 12,3 min.
+**Partidas guardadas**: conservan el número de nivel (un jugador con Precio 4 queda en ×2,17 en vez de ×2,33). No se migra: el juego no está publicado.
+**Prueba**: `BalanceSimulationTests` (plan con tolerancia de 15 % o 1,5 min, sin muros de más de 25 min) y re-corrida de `GameAudit`.
+**A verificar**: el factor ×2,5 del jugador real (Q-01/Q-03/N-04); si cambia, recalibrar.
+
+## XP después de llenar los perks: un fertilizante por paso (2026-12-02, auditoría hallazgo 2)
+**Qué**: pasado el nivel 20, cada `LevelCurve.BonusPointXp` (12.025 de XP, lo que cuesta el último nivel) daba un punto de perk extra hasta llenar los 50 casilleros (19 + 31). Desde ahí la XP no daba nada. Ahora cada paso más da **1 fertilizante** (`FertilizerManager.Grant`, respeta `FertilizerMaxStock`); si el stock está lleno, las monedas que vale (`FertilizerManager.Price` = `GameConfig.FertilizerPriceFor(zonas abiertas)`). `ProgressionManager.XpRewardsEarned` se deduce de la XP (`LevelCurve.RewardsPast`), no se guarda, y restaurar una partida no entrega nada (igual que los puntos extra). Evento `XpRewardEarned(fertilizantes, monedas)`; `LevelBarView` muestra el cartel en el lugar del de "¡Punto extra!" y la barra sigue mostrando el avance a la próxima recompensa (`GetBonusProgress` ya no vuelve 0 con los perks llenos).
+**Por qué**: `GameAudit` midió perks llenos a las 7,4 h (tienda casual, temporada 2) y 7,7 h (voraz, temporada 3) de ~19 h de contenido con prestigio. Se eligió una recompensa chica en lugar de subir `maxLevel` para no tocar la curva calibrada ni los 19 puntos por nivel (`TheMaxLevel_IsACap_AndGivesNineteenPointsInTotal`). Fertilizante porque ya existe, tiene tope y precio que escala, y no necesita arte ni UI nueva.
+**Prueba**: `LevelAndPerkTests.LevelCurve_RewardsPast_*` y `RealData_TheFirstRewardComesRightAfterTheExtraPointsThatFillThePerks` (EditMode); `LevelProgressionTests.WithThePerksFull_EveryStepOfXp_GivesAFertilizer_OrItsPriceInCoinsWhenTheStockIsFull` (PlayMode).
+**Fuera**: el `BalanceBot` no simula la recompensa (una cada ~12k de XP es poco frente al fertilizante del video cada 150 s).
+
+## Prestigio más rendidor y tienda de semillas con 5 niveles (2026-12-02, auditoría hallazgos 3 y 4)
+**Qué**: `prestigeStep` 0,25 → **0,40** (×1,4 / 1,8 / 2,2… por temporada) y Campo del Alba 150.000 → **75.000**. En la tienda de semillas, Buen precio y Cultivos veloces pasan de 3 a 5 niveles: Precio 4 y 5 por 5 y 6 semillas (×1,4 / ×1,5), Crecimiento 4 y 5 por 4 y 5 (×1,5 / ×1,65); el resto igual (52 semillas en total, antes 32).
+**Dónde**: el paso es `ProgressionData.PrestigeStep` y la tienda `PrestigeShopItem.Defaults()`; `ProgressionData.ApplyBalance` (Fase 7 > Aplicar balance) los copia al asset `GameConfig`, igual que `levelBaseXp`. El valor por defecto del campo `prestigeStep` en el código queda en 0,25 porque los bancos de prueba con un `GameConfig` armado a mano dependen de él.
+**Por qué**: con las granjas en el bot, la T2 duraba 200 / 216 min (−20 / −14 %) y la tienda se completaba en la 8.ª con 13 semillas sin uso a la 10.ª. Ahora (`GameAudit`, voraz / casual): T2 158 / 171 (−37 / −32 %), tienda completa en la 11.ª, T12 39 min. Llegar a ~2 h en la T2 no se puede con estas perillas (piso ~155 min con paso 0,5); queda para cuando Q-01/Q-03 verifiquen el factor ×2,5.
+**Techo de potencia ×2 → ×2,5**: `PrestigeShopTests` vigilaba que venta × crecimiento de la tienda al máximo no pasara de ×2; con 5 niveles da 1,5 × 1,65 = 2,475. Se subió el techo a ×2,5 porque ese máximo llega recién en la T10-T11 (~18 h de juego) y su efecto es acortar las temporadas finales (T12 39 min), que es lo buscado para un sumidero tardío; el test sigue impidiendo que la tienda crezca sin techo. El mismo test acepta 4 a 14 temporadas para comprarlo todo (13 solo con las semillas de cerrar temporadas).
+**Partidas guardadas**: los niveles de tienda guardados siguen valiendo (la tabla solo agrega niveles al final). El multiplicador de prestigio se recalcula con el paso nuevo al cargar.
+**Alternativa descartada por ahora**: el mismo sumidero con cosméticos pagados con semillas (no acorta las temporadas tardías).
+**A verificar**: el factor ×2,5 del jugador real (Q-01/Q-03/N-04).
+
+## Offline que crece con las zonas y decoraciones con 3 zonas (2026-12-02, auditoría hallazgos 5 y 1a)
+**Qué**: el tope de monedas por hora fuera pasa de fijo (15.000) a 15.000 × 1,32 por zona de la temporada 0 comprada, redondeado a 500 (`offlineCapStepPerZone`, `GameConfig.OfflineMaxCoinsPerHourFor`, como el fertilizante de B-08): 60.000 con las 5. Las decoraciones se desbloquean con `decorationsMinZones` = 3 zonas compradas en vez de todas.
+**Por qué**: con el tope fijo, volver al final pagaba el 3 % del ingreso activo (492.000/h); ahora el 12 %, un gancho de retención. En B-11 el usuario había bajado el offline (eficiencia 25 → 15 %, tope 25k → 15k); ahora aceptó que vuelva a subir **solo en el final del juego**: el principio no cambia (sin zonas sigue en 15.000, eficiencia y horas iguales). Las decoraciones con 3 zonas cortan el medio del juego chato (se abren ~100 min antes).
+**Granjas de temporada**: no suben el tope (contarlas daría 158k/h con 8 zonas, el 32 % del activo); el offline sí suma lo que producen, pero dentro del tope.
+**Dónde**: las constantes `ProgressionData.OfflineCapStepPerZone` y `DecorationsMinZones`, copiadas al asset por `ProgressionData.ApplyBalance`.
+**Al final limita el tope**: con 15 % de eficiencia la producción ideal daría ~182.000/h.
+**Prueba**: `OfflineTests.TheCapPerHour_GrowsWithTheZones_AndIsRounded`, `TheManager_UsesTheCapOfTheBaseZonesBought_AndSeasonFarmsDoNotRaiseIt`, `DecorationTests.TheDecorations_UnlockWithThreeZonesBought_NotWithAllOfThem` y `ThePad_SaysHowManyFarmsAreMissing_WhenLocked`; `GameAudit` imprime el tope por zonas.
+**A verificar**: el factor ×2,5 del jugador real (Q-01/Q-03/N-04).

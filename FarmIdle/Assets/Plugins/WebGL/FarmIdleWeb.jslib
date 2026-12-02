@@ -141,6 +141,17 @@ mergeInto(LibraryManager.library, {
     }
   },
 
+  // 1 si el jugador silenció el juego desde el portal (CrazyGames: game.settings.muteAudio). Opcional en el portal: sin muted() es 0.
+  // Se consulta seguido (PortalManager): devuelve un entero, no reserva memoria.
+  FI_PortalMuted: function () {
+    try {
+      var portal = window.FarmIdlePortal;
+      return portal && typeof portal.muted === 'function' && portal.muted() ? 1 : 0;
+    } catch (e) {
+      return 0;
+    }
+  },
+
   // Devuelve un puntero a un texto UTF-8 nuevo, o 0 si el portal no informó idioma (se lee una sola vez al arrancar: la memoria no importa).
   FI_PortalLocale: function () {
     try {
@@ -163,10 +174,12 @@ mergeInto(LibraryManager.library, {
   // página que hospeda el juego define, antes de que arranque Unity,
   //     window.FarmIdleAdAdapter = {
   //       isReady:      function (placement) { return true; },                     // opcional; sin definir se asume listo
-  //       showRewarded: function (placement, done) { ...SDK del portal...; done('rewarded'); }
+  //       adblocked:    function () { return false; },                             // opcional: true = hay bloqueador (el juego avisa)
+  //       showRewarded: function (placement, done, started) { ...SDK del portal...; started(); ...; done('rewarded'); }
   //     };
   // y llama a done() UNA vez con 'rewarded' (completó el anuncio), 'closed' (lo cerró antes), 'failed' o 'nofill'. El juego
-  // pausa todo mientras tanto (estado AdShowing). Cualquier otra cosa que se pase a done() cuenta como 'failed'.
+  // pausa todo mientras tanto (estado AdShowing). Cualquier otra cosa que se pase a done() cuenta como 'failed'. started() (opcional) avisa
+  // que el video empezó de verdad: el juego calla el audio recién ahí. Un adaptador que no lo llama hace que se calle al pedir.
   // Parámetros del simulador: window.FarmIdleSimAdSeconds (duración, 5 por defecto).
 
   // El anuncio SIMULADO regala la recompensa: solo se permite en builds de desarrollo (lo avisa C# con allowed = 1) o si la página que
@@ -189,12 +202,35 @@ mergeInto(LibraryManager.library, {
     return (window.__farmIdleSimAds || window.FarmIdleAllowSimAds === true) ? 1 : 0;   // el simulador, solo si está permitido
   },
 
-  // Muestra el anuncio y devuelve el resultado por SendMessage(gameObject, método, "<requestId>|<resultado>").
+  // 1 si el adaptador del portal informa un bloqueador de anuncios.
+  FI_AdBlocked: function () {
+    var adapter = window.FarmIdleAdAdapter;
+    if (!adapter || typeof adapter.adblocked !== 'function') return 0;
+    try {
+      return adapter.adblocked() ? 1 : 0;
+    } catch (e) {
+      return 0;
+    }
+  },
+
+  // Muestra el anuncio y devuelve el resultado por SendMessage(gameObject, método, "<requestId>|<resultado>"). Antes, si el video empieza
+  // de verdad, manda "<requestId>|started" (no es un resultado: el juego solo calla el audio).
   FI_ShowRewardedAd: function (placementPtr, requestId, gameObjectNamePtr, methodNamePtr) {
     var placement = UTF8ToString(placementPtr);
     var gameObjectName = UTF8ToString(gameObjectNamePtr);
     var methodName = UTF8ToString(methodNamePtr);
     var finished = false;
+    var startSent = false;
+
+    var started = function () {
+      if (finished || startSent) return;
+      startSent = true;
+      try {
+        SendMessage(gameObjectName, methodName, requestId + '|started');
+      } catch (e) {
+        // sin aviso de inicio el audio ya se calló al pedir
+      }
+    };
 
     var done = function (result) {
       if (finished) return;   // el resultado cuenta una sola vez
@@ -210,7 +246,7 @@ mergeInto(LibraryManager.library, {
     var adapter = window.FarmIdleAdAdapter;
     if (adapter && typeof adapter.showRewarded === 'function') {
       try {
-        adapter.showRewarded(placement, done);
+        adapter.showRewarded(placement, done, started);
       } catch (e) {
         console.warn('[FarmIdle] El adaptador de anuncios falló: ' + e);
         done('failed');
@@ -287,5 +323,6 @@ mergeInto(LibraryManager.library, {
     }, 250);
 
     document.body.appendChild(overlay);
+    started();
   }
 });

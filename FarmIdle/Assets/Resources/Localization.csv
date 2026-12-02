@@ -35,6 +35,8 @@ hud.level_short,Nv,Lv
 hud.xp,XP,XP
 hud.level_up,¡Nivel {0}!,Level {0}!
 hud.bonus_point,¡Punto extra!,Bonus point!
+hud.xp_reward_fertilizer,¡+{0} fertilizante!,+{0} fertilizer!
+hud.xp_reward_coins,¡+{0} monedas!,+{0} coins!
 hud.points_one,{0} punto: ¡mejorá un atributo en la plaza!,{0} point: upgrade an attribute at the plaza!
 hud.points_many,{0} puntos: ¡mejorá un atributo en la plaza!,{0} points: upgrade an attribute at the plaza!
 hud.fertilizer,Fertilizante,Fertilizer
@@ -69,6 +71,13 @@ pad.wait,Esperá,Wait
 pad.stock_full,Stock lleno,Stock full
 pad.already_active,Ya activo,Already active
 pad.no_ad,Sin anuncio,No ad
+pad.adblock,Bloqueador activo,Ad blocker on
+pad.buy_for,Comprar: {0},Buy: {0}
+offer.video,Ver video,Watch video
+offer.buy,Comprar: {0} monedas,Buy: {0} coins
+offer.no_thanks,"No, gracias","No, thanks"
+offer.fertilizer,+{0} fertilizante,+{0} fertilizer
+offer.buff,{0} por {1} s,{0} for {1} s
 pad.video,Video,Video
 pad.video_fertilizer,Video: +{0} fertilizante,Video: +{0} fertilizer
 pad.video_reward,Video: {0},Video: {0}
@@ -77,7 +86,7 @@ pad.no_stock,Sin stock,No stock
 pad.nothing_growing,Nada creciendo,Nothing growing
 pad.buy_fertilizer,Comprar fertilizante,Buy fertilizer
 pad.decorate,Decorar la granja,Decorate the farm
-pad.deco_locked,Abrí todas<br>las granjas,Open every<br>farm first
+pad.deco_locked,Abrí {0}<br>granjas,Open {0} farms<br>first
 pad.deco_done,Granja completa,Farm complete
 pad.deco_charm,ventas,sales
 pad.skins,Colores,Skins

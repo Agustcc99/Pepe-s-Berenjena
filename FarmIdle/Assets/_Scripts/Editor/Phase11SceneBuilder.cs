@@ -97,7 +97,9 @@ namespace FarmIdle.EditorTools
             EditorUi.Stretch(holder);
 
             Button open = EditorUi.CreateHudPill("AchievementButton", holder, "@achievement.button", out TextMeshProUGUI openLabel);
-            EditorUi.Anchor((RectTransform)open.transform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-30f, -290f), new Vector2(250f, 84f));
+            EditorUi.Anchor((RectTransform)open.transform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-30f, -290f), new Vector2(300f, 84f));   // V-17: más ancho por el ícono
+            EditorUi.AddButtonIcon(open, openLabel, HudIcons.TrophyPath, UiTheme.Gold, 50f);
+            GameObject badge = EditorUi.AddBadge(open, out TextMeshProUGUI badgeLabel);
 
             Image backdrop = EditorUi.CreatePanel("AchievementBackdrop", canvas, UiTheme.Backdrop, true);
             backdrop.sprite = null;
@@ -142,7 +144,7 @@ namespace FarmIdle.EditorTools
             for (int i = 0; i < rows.Length; i++) rows[i] = BuildRow(content, i);
 
             var view = holder.gameObject.AddComponent<AchievementPanelView>();
-            EditorUi.Wire(view, ("openButton", open), ("openLabel", openLabel), ("panel", backdrop.gameObject), ("closeButton", close),
+            EditorUi.Wire(view, ("openButton", open), ("openLabel", openLabel), ("panel", backdrop.gameObject), ("closeButton", close), ("badge", badge), ("badgeLabel", badgeLabel),
                 ("backdropButton", backdropButton), ("scroll", scroll));
             WireRows(view, rows);
 
